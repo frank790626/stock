@@ -1,0 +1,839 @@
+{
+  "main": [
+    {
+      "symbol": "ANT",
+      "name": "Anthropic"
+    },
+    {
+      "symbol": "NVDA",
+      "name": "英偉達"
+    },
+    {
+      "symbol": "AVGO",
+      "name": "博通"
+    },
+    {
+      "symbol": "VRT",
+      "name": "Vertiv"
+    },
+    {
+      "symbol": "BE",
+      "name": "Bloom Energy"
+    },
+    {
+      "symbol": "NVTS",
+      "name": "納微半導體"
+    },
+    {
+      "symbol": "SPCX",
+      "name": "SpaceX"
+    },
+    {
+      "symbol": "IFNNY",
+      "name": "英飛凌ADR"
+    },
+    {
+      "symbol": "NOK",
+      "name": "諾基亞"
+    },
+    {
+      "symbol": "VICR",
+      "name": "Vicor"
+    },
+    {
+      "symbol": "INTC",
+      "name": "英特爾"
+    },
+    {
+      "symbol": "ARM",
+      "name": "Arm"
+    },
+    {
+      "symbol": "AMD",
+      "name": "美國超微"
+    },
+    {
+      "symbol": "GLW",
+      "name": "康寧"
+    },
+    {
+      "symbol": "CSCO",
+      "name": "思科"
+    },
+    {
+      "symbol": "TSLA",
+      "name": "特斯拉"
+    },
+    {
+      "symbol": "GOOG",
+      "name": "谷歌-C"
+    },
+    {
+      "symbol": "GEV",
+      "name": "GE Vernova"
+    },
+    {
+      "symbol": "MU",
+      "name": "美光"
+    },
+    {
+      "symbol": "AAOI",
+      "name": "Applied Optoelectronics"
+    },
+    {
+      "symbol": "COHR",
+      "name": "Coherent"
+    },
+    {
+      "symbol": "LITE",
+      "name": "Lumentum"
+    },
+    {
+      "symbol": "MRVL",
+      "name": "邁威爾"
+    },
+    {
+      "symbol": "AXTI",
+      "name": "AXT"
+    }
+  ],
+  "watch": [
+    {
+      "symbol": "PWR",
+      "name": "Quanta Services"
+    },
+    {
+      "symbol": "ETN",
+      "name": "Eaton"
+    },
+    {
+      "symbol": "ASX",
+      "name": "日月光"
+    },
+    {
+      "symbol": "SKHY",
+      "name": "SK海力士ADR"
+    },
+    {
+      "symbol": "TXN",
+      "name": "德州儀器"
+    },
+    {
+      "symbol": "ON",
+      "name": "安森美"
+    },
+    {
+      "symbol": "VSH",
+      "name": "Vishay"
+    },
+    {
+      "symbol": "LUNR",
+      "name": "Intuitive Machines"
+    },
+    {
+      "symbol": "DELL",
+      "name": "戴爾"
+    },
+    {
+      "symbol": "VPG",
+      "name": "Vishay Precision"
+    },
+    {
+      "symbol": "IBIT",
+      "name": "iShares比特幣ETF"
+    },
+    {
+      "symbol": "ASML",
+      "name": "艾司摩爾"
+    },
+    {
+      "symbol": "KEYS",
+      "name": "是德科技"
+    },
+    {
+      "symbol": "FIX",
+      "name": "Comfort Systems"
+    },
+    {
+      "symbol": "AEP",
+      "name": "美國電力"
+    },
+    {
+      "symbol": "VIAV",
+      "name": "Viavi"
+    },
+    {
+      "symbol": "MKKGY",
+      "name": "Merck KGaA ADR"
+    },
+    {
+      "symbol": "CIEN",
+      "name": "Ciena"
+    },
+    {
+      "symbol": "TSM",
+      "name": "台積電"
+    },
+    {
+      "symbol": "MSFT",
+      "name": "微軟"
+    },
+    {
+      "symbol": "AAPL",
+      "name": "蘋果"
+    },
+    {
+      "symbol": "AMZN",
+      "name": "亞馬遜"
+    },
+    {
+      "symbol": "NFLX",
+      "name": "奈飛"
+    },
+    {
+      "symbol": "META",
+      "name": "Meta"
+    },
+    {
+      "symbol": "ORCL",
+      "name": "甲骨文"
+    },
+    {
+      "symbol": "UEC",
+      "name": "Uranium Energy"
+    },
+    {
+      "symbol": "NNE",
+      "name": "NANO Nuclear"
+    },
+    {
+      "symbol": "SMR",
+      "name": "NuScale Power"
+    },
+    {
+      "symbol": "LTBR",
+      "name": "Lightbridge"
+    },
+    {
+      "symbol": "OKLO",
+      "name": "Oklo"
+    },
+    {
+      "symbol": "LEU",
+      "name": "Centrus Energy"
+    },
+    {
+      "symbol": "VST",
+      "name": "Vistra Energy"
+    },
+    {
+      "symbol": "CEG",
+      "name": "Constellation Energy"
+    },
+    {
+      "symbol": "TLN",
+      "name": "Talen Energy"
+    },
+    {
+      "symbol": "EOSE",
+      "name": "Eos Energy"
+    },
+    {
+      "symbol": "APH",
+      "name": "安費諾"
+    },
+    {
+      "symbol": "CRDO",
+      "name": "Credo Technology"
+    },
+    {
+      "symbol": "ALAB",
+      "name": "Astera Labs"
+    },
+    {
+      "symbol": "RMBS",
+      "name": "Rambus"
+    },
+    {
+      "symbol": "NBIS",
+      "name": "Nebius"
+    },
+    {
+      "symbol": "CIFR",
+      "name": "Cipher Digital"
+    },
+    {
+      "symbol": "IREN",
+      "name": "IREN"
+    },
+    {
+      "symbol": "TEM",
+      "name": "Tempus AI"
+    },
+    {
+      "symbol": "WDC",
+      "name": "西部數據"
+    },
+    {
+      "symbol": "STX",
+      "name": "希捷科技"
+    },
+    {
+      "symbol": "SNDK",
+      "name": "閃迪"
+    },
+    {
+      "symbol": "HIMS",
+      "name": "Hims & Hers"
+    },
+    {
+      "symbol": "PGEN",
+      "name": "Precigen"
+    },
+    {
+      "symbol": "UNH",
+      "name": "聯合健康"
+    },
+    {
+      "symbol": "PLTR",
+      "name": "Palantir"
+    },
+    {
+      "symbol": "APP",
+      "name": "AppLovin"
+    },
+    {
+      "symbol": "CRWD",
+      "name": "CrowdStrike"
+    },
+    {
+      "symbol": "ZS",
+      "name": "Zscaler"
+    },
+    {
+      "symbol": "SNOW",
+      "name": "Snowflake"
+    },
+    {
+      "symbol": "LLY",
+      "name": "禮來"
+    },
+    {
+      "symbol": "NOW",
+      "name": "ServiceNow"
+    },
+    {
+      "symbol": "AMKR",
+      "name": "艾馬克技術"
+    },
+    {
+      "symbol": "RR",
+      "name": "Richtech Robotics"
+    },
+    {
+      "symbol": "MP",
+      "name": "MP Materials"
+    },
+    {
+      "symbol": "UUUU",
+      "name": "Energy Fuels"
+    },
+    {
+      "symbol": "ALB",
+      "name": "美國雅保"
+    },
+    {
+      "symbol": "SQM",
+      "name": "智利礦業化工"
+    },
+    {
+      "symbol": "USAR",
+      "name": "USA Rare Earth"
+    },
+    {
+      "symbol": "SMMYY",
+      "name": "住友金屬礦山ADR"
+    },
+    {
+      "symbol": "SMCI",
+      "name": "超微電腦"
+    },
+    {
+      "symbol": "RKLB",
+      "name": "Rocket Lab"
+    },
+    {
+      "symbol": "CRNC",
+      "name": "Cerence"
+    },
+    {
+      "symbol": "SPOT",
+      "name": "Spotify"
+    },
+    {
+      "symbol": "HOOD",
+      "name": "Robinhood"
+    },
+    {
+      "symbol": "IONQ",
+      "name": "IonQ"
+    },
+    {
+      "symbol": "ARQQ",
+      "name": "Arqit Quantum"
+    },
+    {
+      "symbol": "QUBT",
+      "name": "Quantum Computing"
+    },
+    {
+      "symbol": "APLD",
+      "name": "Applied Digital"
+    },
+    {
+      "symbol": "ASTS",
+      "name": "AST SpaceMobile"
+    },
+    {
+      "symbol": "AEVA",
+      "name": "Aeva Technologies"
+    },
+    {
+      "symbol": "ONDS",
+      "name": "Ondas"
+    },
+    {
+      "symbol": "JOBY",
+      "name": "Joby Aviation"
+    },
+    {
+      "symbol": "ACHR",
+      "name": "Archer Aviation"
+    },
+    {
+      "symbol": "ESLT",
+      "name": "埃爾比特系統"
+    },
+    {
+      "symbol": "RCAT",
+      "name": "Red Cat"
+    },
+    {
+      "symbol": "KTOS",
+      "name": "克瑞拓斯安全防衛"
+    },
+    {
+      "symbol": "UMAC",
+      "name": "Unusual Machines"
+    },
+    {
+      "symbol": "AVAV",
+      "name": "AeroVironment"
+    },
+    {
+      "symbol": "PDYN",
+      "name": "Palladyne AI"
+    },
+    {
+      "symbol": "WRD",
+      "name": "文遠知行"
+    },
+    {
+      "symbol": "CHWY",
+      "name": "Chewy"
+    },
+    {
+      "symbol": "KEP",
+      "name": "韓國電力"
+    },
+    {
+      "symbol": "CCJ",
+      "name": "Cameco"
+    },
+    {
+      "symbol": "LYG",
+      "name": "勞埃德銀行"
+    },
+    {
+      "symbol": "CRS",
+      "name": "卡朋特科技"
+    },
+    {
+      "symbol": "HWM",
+      "name": "Howmet Aerospace"
+    },
+    {
+      "symbol": "CW",
+      "name": "寇蒂斯萊特"
+    },
+    {
+      "symbol": "ATI",
+      "name": "ATI"
+    },
+    {
+      "symbol": "BTDR",
+      "name": "Bitdeer"
+    },
+    {
+      "symbol": "GE",
+      "name": "GE航太"
+    },
+    {
+      "symbol": "OKTA",
+      "name": "Okta"
+    },
+    {
+      "symbol": "RBRK",
+      "name": "Rubrik"
+    },
+    {
+      "symbol": "MELI",
+      "name": "MercadoLibre"
+    },
+    {
+      "symbol": "SOFI",
+      "name": "SoFi"
+    },
+    {
+      "symbol": "FN",
+      "name": "Fabrinet"
+    },
+    {
+      "symbol": "NET",
+      "name": "Cloudflare"
+    },
+    {
+      "symbol": "BA",
+      "name": "波音"
+    },
+    {
+      "symbol": "QQQ",
+      "name": "納指ETF"
+    },
+    {
+      "symbol": "NQmain",
+      "name": "那斯達克期貨"
+    },
+    {
+      "symbol": "YMmain",
+      "name": "道瓊期貨"
+    },
+    {
+      "symbol": "ESmain",
+      "name": "標普期貨"
+    },
+    {
+      "symbol": "GCmain",
+      "name": "黃金期貨"
+    },
+    {
+      "symbol": "HGmain",
+      "name": "銅期貨"
+    },
+    {
+      "symbol": "SImain",
+      "name": "白銀期貨"
+    },
+    {
+      "symbol": ".DJI",
+      "name": "道瓊指數"
+    },
+    {
+      "symbol": ".SPX",
+      "name": "標普500"
+    },
+    {
+      "symbol": ".IXIC",
+      "name": "那斯達克指數"
+    },
+    {
+      "symbol": ".SOX",
+      "name": "費城半導體"
+    },
+    {
+      "symbol": ".RUT",
+      "name": "羅素2000"
+    },
+    {
+      "symbol": "TLT",
+      "name": "20年美債ETF"
+    },
+    {
+      "symbol": "SOXL",
+      "name": "半導體三倍做多"
+    },
+    {
+      "symbol": "UDOW",
+      "name": "道瓊三倍做多"
+    },
+    {
+      "symbol": "TSMX",
+      "name": "台積電兩倍做多"
+    },
+    {
+      "symbol": "CLmain",
+      "name": "原油期貨"
+    },
+    {
+      "symbol": ".VIX",
+      "name": "恐慌指數"
+    },
+    {
+      "symbol": "UPRO",
+      "name": "標普三倍做多"
+    },
+    {
+      "symbol": "TQQQ",
+      "name": "那指三倍做多"
+    },
+    {
+      "symbol": "FNGU",
+      "name": "FANG+三倍做多"
+    },
+    {
+      "symbol": "BZmain",
+      "name": "布蘭特原油期貨"
+    },
+    {
+      "symbol": "URA",
+      "name": "鈾礦ETF"
+    }
+  ],
+  "categories": {
+    "main": [
+      {
+        "label": "平台與其他",
+        "symbols": [
+          "ANT",
+          "SPCX",
+          "TSLA",
+          "GOOG"
+        ]
+      },
+      {
+        "label": "光通訊",
+        "symbols": [
+          "COHR",
+          "LITE",
+          "AAOI",
+          "GLW",
+          "MRVL",
+          "AXTI"
+        ]
+      },
+      {
+        "label": "AI晶片與記憶體",
+        "symbols": [
+          "NVDA",
+          "AVGO",
+          "ARM",
+          "AMD",
+          "INTC",
+          "MU"
+        ]
+      },
+      {
+        "label": "電力與能源",
+        "symbols": [
+          "VRT",
+          "BE",
+          "GEV"
+        ]
+      },
+      {
+        "label": "網通與半導體",
+        "symbols": [
+          "CSCO",
+          "NOK",
+          "IFNNY",
+          "VICR",
+          "NVTS"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "label": "光通訊與網通",
+        "symbols": [
+          "KEYS",
+          "VIAV",
+          "CIEN",
+          "APH",
+          "CRDO",
+          "ALAB",
+          "FN"
+        ]
+      },
+      {
+        "label": "AI晶片與半導體",
+        "symbols": [
+          "ASX",
+          "SKHY",
+          "TXN",
+          "ON",
+          "VSH",
+          "DELL",
+          "VPG",
+          "ASML",
+          "MKKGY",
+          "TSM",
+          "RMBS",
+          "WDC",
+          "STX",
+          "SNDK",
+          "AMKR",
+          "SMCI"
+        ]
+      },
+      {
+        "label": "電力與核能",
+        "symbols": [
+          "PWR",
+          "ETN",
+          "FIX",
+          "AEP",
+          "UEC",
+          "NNE",
+          "SMR",
+          "LTBR",
+          "OKLO",
+          "LEU",
+          "VST",
+          "CEG",
+          "TLN",
+          "EOSE",
+          "KEP",
+          "CCJ"
+        ]
+      },
+      {
+        "label": "太空與國防",
+        "symbols": [
+          "LUNR",
+          "RKLB",
+          "ASTS",
+          "ONDS",
+          "JOBY",
+          "ACHR",
+          "ESLT",
+          "RCAT",
+          "KTOS",
+          "UMAC",
+          "AVAV",
+          "PDYN",
+          "HWM",
+          "CW",
+          "GE",
+          "BA"
+        ]
+      },
+      {
+        "label": "軟體與平台",
+        "symbols": [
+          "MSFT",
+          "AAPL",
+          "AMZN",
+          "NFLX",
+          "META",
+          "ORCL",
+          "NBIS",
+          "TEM",
+          "PLTR",
+          "APP",
+          "CRWD",
+          "ZS",
+          "SNOW",
+          "NOW",
+          "CRNC",
+          "SPOT",
+          "HOOD",
+          "APLD",
+          "OKTA",
+          "RBRK",
+          "MELI",
+          "SOFI",
+          "NET"
+        ]
+      },
+      {
+        "label": "稀土與原物料",
+        "symbols": [
+          "MP",
+          "UUUU",
+          "ALB",
+          "SQM",
+          "USAR",
+          "SMMYY",
+          "CRS",
+          "ATI"
+        ]
+      },
+      {
+        "label": "其他",
+        "symbols": [
+          "IBIT",
+          "CIFR",
+          "IREN",
+          "HIMS",
+          "PGEN",
+          "UNH",
+          "LLY",
+          "RR",
+          "IONQ",
+          "ARQQ",
+          "QUBT",
+          "AEVA",
+          "WRD",
+          "CHWY",
+          "LYG",
+          "BTDR"
+        ]
+      },
+      {
+        "label": "指數、ETF與期貨",
+        "symbols": [
+          "QQQ",
+          "NQmain",
+          "YMmain",
+          "ESmain",
+          "GCmain",
+          "HGmain",
+          "SImain",
+          ".DJI",
+          ".SPX",
+          ".IXIC",
+          ".SOX",
+          ".RUT",
+          "TLT",
+          "SOXL",
+          "UDOW",
+          "TSMX",
+          "CLmain",
+          ".VIX",
+          "UPRO",
+          "TQQQ",
+          "FNGU",
+          "BZmain",
+          "URA"
+        ]
+      }
+    ]
+  },
+  "yahooSymbolMap": {
+    ".DJI": "^DJI",
+    ".SPX": "^GSPC",
+    ".IXIC": "^IXIC",
+    ".SOX": "^SOX",
+    ".RUT": "^RUT",
+    ".VIX": "^VIX",
+    "NQmain": "NQ=F",
+    "YMmain": "YM=F",
+    "ESmain": "ES=F",
+    "GCmain": "GC=F",
+    "HGmain": "HG=F",
+    "SImain": "SI=F",
+    "CLmain": "CL=F",
+    "BZmain": "BZ=F"
+  },
+  "chartBars": 44
+}

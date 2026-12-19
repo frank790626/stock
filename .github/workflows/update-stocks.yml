@@ -1,0 +1,94 @@
+name: Update US Stock Trendlines
+
+on:
+  schedule:
+    # 台北時間 週二至週六 08:05（美股收盤後重抓重算）
+    - cron: '5 0 * * 2-6'
+    # 美股交易日（同時涵蓋夏令 EDT / 冬令 EST，由腳本自動依美東時間與休市日過濾）：
+    # 盤前 15 分（09:15 ET）
+    - cron: '15 13,14 * * 1-5'
+    # 開盤後 3 分（09:33 ET）
+    - cron: '33 13,14 * * 1-5'
+    # 開盤後 15 分（09:45 ET）
+    - cron: '45 13,14 * * 1-5'
+    # 開盤後 1 小時（10:30 ET）
+    - cron: '30 14,15 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: '更新時段標籤'
+        required: false
+        default: 'manual'
+        type: choice
+        options:
+          - manual
+          - close
+          - pre15
+          - open3
+          - open15
+          - open60
+      notify:
+        description: '若有事件是否發送推播通知'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stocks
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check US trading day & DST schedule
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/update_data.py --check-schedule --cron "${{ github.event.schedule }}"
+          fi
+
+      - name: Fetch Yahoo Finance 6mo daily bars & evaluate events
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          NOTIFY_FLAG="--notify"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify }}" != "true" ]; then
+            NOTIFY_FLAG=""
+          fi
+          python3 scripts/update_data.py --fetch --slot "${{ steps.gate.outputs.slot }}" $NOTIFY_FLAG
+
+      - name: Commit updated snapshot
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot.json data/events.json data/latest_report.md
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(data): update US stock snapshot (${{ steps.gate.outputs.slot }})"
+          git pull --rebase origin main
+          git push origin main

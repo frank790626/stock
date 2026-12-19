@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:," />
+    <title>股票趨勢線網站</title>
+    <style>
+      /* Dark trading-terminal theme, matching the private page.
+         Taiwan convention: red = up / breakout / above, green = down. */
+      :root {
+        color-scheme: dark;
+        --bg: #0a0d12;
+        --surface: #11161f;
+        --surface-2: #161d29;
+        --text: #e8ecf1;
+        --dim: #8b96a5;
+        --faint: #5b6675;
+        --border: #1e2632;
+        --accent: #f04452;
+        --on-accent: #fff;
+        --radius: 12px;
+        --up: #f04452;
+        --down: #1fae6b;
+        --near: #f5a623;
+        --line-down: #ff8a3d;
+        --line-up: #4da3ff;
+        --ma5: #f2c94c;
+        --ma10: #b78bff;
+        --ma20: #2dd4bf;
+        --ma60: #a8a29e;
+        --macd-dif: #7dd3fc;
+        --macd-dea: #f472b6;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "PingFang TC", "PingFang SC", "Microsoft JhengHei",
+          "Noto Sans TC", system-ui, -apple-system, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .num {
+        font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+      }
+      button, input { font: inherit; min-height: 2.25rem; }
+      button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:disabled { opacity: .45; cursor: default; }
+      main { max-width: 72rem; margin: 0 auto; padding: 0 .75rem 2.5rem; }
+      @media (min-width: 640px) { main { padding: 0 1.25rem 2.5rem; } }
+      [hidden] { display: none !important; }
+
+      .tabs { display: flex; gap: .5rem; padding-top: 1rem; }
+      .tab {
+        display: inline-flex; align-items: center; gap: .5rem;
+        border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); color: var(--dim);
+        padding: .45rem 1rem; font-size: .875rem; font-weight: 600;
+      }
+      .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .tab .cnt { font-size: .75rem; opacity: .85; }
+      .tab .ev {
+        background: var(--near); color: #fff; border-radius: 999px;
+        padding: .05rem .4rem; font-size: 11px; font-weight: 700;
+      }
+      .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem; padding: .75rem 0; }
+      .head h1 { font-size: 1.125rem; margin: 0; font-weight: 600; }
+      .head .sub { font-size: .75rem; color: var(--dim); padding-top: .15rem; }
+      .head .status { font-size: .75rem; color: var(--faint); }
+      .head .mode-pill {
+        display: inline-block; margin-left: .35rem; padding: .05rem .45rem;
+        border-radius: 999px; font-size: 11px; font-weight: 600;
+        background: rgba(245, 166, 35, .18); color: var(--near); vertical-align: middle;
+      }
+      .btn {
+        border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); color: var(--text);
+        padding: .4rem 1rem; font-size: .875rem; font-weight: 500;
+      }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+      .searchrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: .75rem; }
+      .searchrow input {
+        width: 11rem; border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); color: var(--text);
+        padding: .4rem .9rem; font-size: .875rem; outline: none;
+      }
+      .searchrow input::placeholder { color: var(--faint); }
+      .searchrow .match { font-size: .75rem; color: var(--dim); }
+      .missing {
+        margin: 0 0 .75rem; border: 1px solid var(--near); color: var(--near);
+        border-radius: var(--radius); padding: .5rem .75rem;
+        font-size: .75rem; line-height: 1.6;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: .5rem; padding-bottom: .75rem; font-size: .75rem; }
+      .chip {
+        display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+        border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); padding: .35rem .75rem;
+      }
+      .chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+      .chip .lbl { color: var(--dim); }
+      .chip .none { color: var(--faint); }
+      .chip button { background: none; border: 0; padding: .15rem .1rem; min-height: 2rem; font-weight: 600; }
+      .empty { padding: 4rem 0; text-align: center; font-size: .875rem; color: var(--dim); }
+      .empty .btn { margin-top: 1rem; padding: .5rem 1.25rem; }
+      .progress { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; margin-bottom: .75rem; }
+      .progress > div { height: 100%; background: var(--accent); transition: width .2s ease; }
+
+      /* Table at every width: on a phone it scrolls sideways inside
+         .tablewrap with the symbol column frozen on the left. */
+      .tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+      table { width: 100%; min-width: 1080px; border-collapse: collapse; font-size: .875rem; }
+      th { text-align: left; font-size: .75rem; color: var(--dim); font-weight: 500; padding: .65rem .75rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+      th.r, td.r { text-align: right; }
+      .sortbtn {
+        display: inline-flex; align-items: center; gap: .25rem; width: 100%;
+        background: none; border: 0; color: inherit; font: inherit;
+        padding: .35rem 0; text-align: left; white-space: nowrap;
+      }
+      th.r .sortbtn { justify-content: flex-end; text-align: right; }
+      .sortbtn:hover, .sortbtn:focus-visible { color: var(--text); }
+      .sortbtn .arrow { font-size: 10px; color: var(--faint); }
+      .sortbtn.active { color: var(--text); font-weight: 600; }
+      .sortbtn.active .arrow { color: var(--near); font-size: 11px; }
+      td { padding: .65rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+      tr.row { cursor: pointer; }
+      tr.row:hover td { background: var(--surface-2); }
+      tr.group td { background: var(--surface-2); padding: .5rem .75rem; }
+      .group-label { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+      .group-label.important { color: var(--near); }
+      .group-cnt { font-size: .75rem; color: var(--faint); margin-left: .5rem; }
+      td.sym, th.sym { position: sticky; left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+      .group-head { position: sticky; left: .75rem; display: inline-block; }
+      tr.row:hover td.sym { background: var(--surface-2); }
+      .symbtn { background: none; border: 0; color: var(--text); text-align: left; padding: 0; min-height: 2rem; }
+      .symbtn .code { font-weight: 600; }
+      .symbtn .name { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--dim); }
+      .badge { margin-left: .35rem; border-radius: 999px; padding: .1rem .4rem; font-size: 10px; font-weight: 600; color: #fff; white-space: nowrap; vertical-align: middle; }
+      .badge.up { background: var(--up); } .badge.down { background: var(--down); }
+      .cellsub { display: block; font-size: .75rem; color: var(--dim); }
+      .near-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--near); margin-right: .25rem; vertical-align: middle; }
+      .faint { color: var(--faint); }
+      .note { padding-top: .5rem; font-size: .75rem; color: var(--faint); line-height: 1.7; }
+
+      /* Phone: same table, tighter cells, narrower frozen symbol column
+         (event badges wrap under the code instead of widening it). */
+      @media (max-width: 767px) {
+        th, td { padding: .55rem .6rem; }
+        tr.group td { padding: .45rem .6rem; }
+        .group-head { left: .6rem; }
+        .symbtn { max-width: 6.75rem; }
+        .symbtn .name { max-width: 6.75rem; }
+        .badge { margin-left: .25rem; }
+      }
+      .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+      .strip.lg { grid-template-columns: repeat(4, 1fr); }
+      @media (min-width: 1024px) { .strip.lg { grid-template-columns: repeat(8, 1fr); } }
+      .strip .cell { background: var(--surface); padding: .55rem .6rem; min-width: 0; }
+      .strip .lbl { font-size: 11px; color: var(--dim); white-space: nowrap; padding-bottom: .25rem; }
+      .strip .val { font-size: .8125rem; white-space: nowrap; }
+      .strip .val .cellsub { font-size: 11px; }
+      .strip .st { display: block; }
+      .strip .pct { display: block; }
+
+      /* Detail */
+      #detail { touch-action: pan-y; }
+      .detail-nav {
+        position: sticky; top: 0; z-index: 30;
+        display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+        margin: 0 -.75rem; padding: .5rem .75rem;
+        padding-top: max(.5rem, env(safe-area-inset-top, 0px));
+        border-bottom: 1px solid var(--border);
+        background: rgba(10,13,18,.95); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      }
+      @media (min-width: 640px) { .detail-nav { margin: 0 -1.25rem; padding-left: 1.25rem; padding-right: 1.25rem; } }
+      .backbtn {
+        height: 44px; border: 0; border-radius: 999px; background: var(--accent);
+        color: var(--on-accent); padding: 0 1.25rem; font-size: 1rem; font-weight: 600; flex-shrink: 0;
+      }
+      .backbtn:active { opacity: .8; }
+      .navtab { font-size: .875rem; color: var(--dim); display: none; }
+      @media (min-width: 640px) { .navtab { display: inline; } }
+      .prevnext { display: flex; gap: .5rem; }
+      .prevnext button {
+        height: 44px; border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); color: var(--text); padding: 0 1rem; font-size: .875rem; font-weight: 500;
+      }
+      .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; padding: .75rem 0; }
+      .detail-head h1 { font-size: 1.5rem; margin: 0; font-weight: 700; }
+      .detail-head .name { font-size: 1rem; color: var(--dim); }
+      .detail-head .cat { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: .1rem .5rem; font-size: .75rem; color: var(--dim); }
+      .detail-head .px { font-size: 1.25rem; font-weight: 600; }
+      .detail-head .meta { font-size: .75rem; color: var(--faint); }
+      .chartbox { margin-top: .75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: .75rem; }
+      .readout { display: flex; flex-wrap: wrap; gap: .1rem .75rem; font-size: .75rem; color: var(--dim); padding-bottom: .25rem; }
+      .readout .d { color: var(--text); }
+      .chartbox svg { display: block; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+      .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-top: .35rem; font-size: .75rem; color: var(--dim); }
+      .swatch { display: inline-block; width: 1rem; height: 0; vertical-align: middle; margin-right: .25rem; }
+      footer { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: .75rem; font-size: .75rem; line-height: 1.7; color: var(--faint); }
+      footer p { margin: 0; }
+      footer p + p { padding-top: .25rem; }
+      @media (prefers-reduced-motion: reduce) {
+        .progress > div { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="listView">
+        <div class="tabs" role="tablist" aria-label="股票清單分頁">
+          <button type="button" class="tab" id="tabMain" role="tab" aria-selected="true"></button>
+          <button type="button" class="tab" id="tabWatch" role="tab" aria-selected="false"></button>
+        </div>
+        <div id="tableView"></div>
+      </div>
+      <div id="detail" hidden></div>
+      <footer id="pageFooter">
+        <p>
+          劃線規則：下降線起點取一段下降的最高高點、終點取其後 6–10
+          個交易日窗格內的最低高點，上升線鏡像（最低低點連其後窗格內的最高低點）；斜率方向不對標「未成形」，不硬畫。突破／跌破以當日線位判讀：收盤站上下降線延伸到當日的線位算突破、跌破上升線當日線位算跌破；線一旦被破就凍結在終點錨點、標已突破／已跌破，保留原段直到新的段成立才換，不再往後連到後來的高／低點（例如
+          COHR 下降線 12/01 高 271.11 連 12/08 高 241.65、12/09
+          突破凍結，GOOG 下降線停在 12/16 高點，MP 上升線 11/25 低 33.03 連
+          12/04 低 38.04、12/07 跌破凍結在 12/04），沒破的進行中線才連到最新一天。表格括號價為終點錨點價（凍結點或最新一天的高／低點），%
+          為收盤距線位。季線為 60 日、月線為 20 日均線；上市未滿 60 日者季線標資料不足。
+        </p>
+        <p id="footerSource">
+          資料來源 Yahoo Finance（日K，range=6mo，由 GitHub Actions 排程自動更新）。本頁為判讀示意，非投資建議。
+        </p>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+
+      var MAIN = [];
+      var WATCH = [];
+      var CATS = { main: [], watch: [] };
+      var CHART_BARS = 44; // ~兩個月日K
+      var CATEGORY_OF = {}, CATEGORY_INDEX = {}, CATEGORY_ORDER_INDEX = {};
+
+      var state = {
+        tab: "main",
+        selected: null,
+        query: { main: "", watch: "" },
+        sort: { main: null, watch: null }, // per tab: { key, dir } dir 1=由小到大/A→Z, -1=由大到小/Z→A; null=預設（重要事件＋分類）
+        details: {}, // symbol -> computed detail
+        missing: [], // symbols Yahoo returned nothing for
+        loading: true,
+        error: null,
+        totalCount: 0,
+        fetchedAt: null,
+        snapshotMeta: {
+          asOf: "",
+          updatedAtTaipei: "",
+          marketMode: "close",
+          marketLabel: "美股收盤",
+          slotLabel: "",
+          source: "Yahoo Finance",
+        },
+        listScrollY: 0,
+        hoverIdx: null,
+      };
+
+      // ------------------------------------------------------------ helpers
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmtPrice(v) {
+        return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function fmtSignedPct(v, dp) {
+        if (dp == null) dp = 1;
+        return (v >= 0 ? "+" : "") + v.toFixed(dp) + "%";
+      }
+      function fmtVol(v) {
+        if (v >= 1e8) return (v / 1e8).toFixed(2) + "億";
+        if (v >= 1e4) return (v / 1e4).toFixed(0) + "萬";
+        return String(v);
+      }
+      function shortDate(date) {
+        var p = date.split("-");
+        return Number(p[1]) + "/" + Number(p[2]);
+      }
+      function round(x, dp) {
+        if (dp == null) dp = 4;
+        var f = Math.pow(10, dp);
+        return Math.round(x * f) / f;
+      }
+      function rebuildCategoryIndex() {
+        CATEGORY_OF = {};
+        CATEGORY_INDEX = {};
+        CATEGORY_ORDER_INDEX = {};
+        ["main", "watch"].forEach(function (list) {
+          (CATS[list] || []).forEach(function (cat, ci) {
+            cat.symbols.forEach(function (symbol, si) {
+              CATEGORY_OF[symbol] = cat.label;
+              CATEGORY_INDEX[symbol] = ci;
+              CATEGORY_ORDER_INDEX[symbol] = si;
+            });
+          });
+        });
+      }
+      function categoryOf(symbol, list) {
+        return CATEGORY_OF[symbol] || (list === "watch" ? "其他" : "平台與其他");
+      }
+      function isImportantEvent(r) {
+        return r.justBreakout || r.justBreakdown || r.justAboveMa60 || r.justBelowMa60;
+      }
+      function compareRows(a, b) {
+        var e = Number(isImportantEvent(b)) - Number(isImportantEvent(a));
+        if (e !== 0) return e;
+        var c = (CATEGORY_INDEX[a.symbol] != null ? CATEGORY_INDEX[a.symbol] : 99) -
+                (CATEGORY_INDEX[b.symbol] != null ? CATEGORY_INDEX[b.symbol] : 99);
+        if (c !== 0) return c;
+        return (CATEGORY_ORDER_INDEX[a.symbol] != null ? CATEGORY_ORDER_INDEX[a.symbol] : 99) -
+               (CATEGORY_ORDER_INDEX[b.symbol] != null ? CATEGORY_ORDER_INDEX[b.symbol] : 99);
+      }
+      var SORT_LABELS = {
+        symbol: "代號", close: "收盤漲跌幅",
+        down: "1.下降趨勢線", up: "2.上升趨勢線", ma60: "3.季線",
+        ma5: "4.五日線", ma10: "5.十日線", ma20: "6.月線",
+        macd: "MACD", vol: "量/5日均量",
+      };
+      // 排序取值：收盤用漲跌幅、趨勢線與均線用距線位%、MACD 用 MACD 值、
+      // 量用倍數；未成形／資料不足回 null，排序時一律排最後。
+      function sortValue(r, key) {
+        switch (key) {
+          case "close": return r.changePct;
+          case "down": return r.down ? r.down.distPct : null;
+          case "up": return r.up ? r.up.distPct : null;
+          case "ma60": return r.ma60.distPct;
+          case "ma5": return r.ma5.distPct;
+          case "ma10": return r.ma10.distPct;
+          case "ma20": return r.ma20.distPct;
+          case "macd": return r.macd.value;
+          case "vol": return r.volRatio;
+          default: return null;
+        }
+      }
+      function compareSorted(sort) {
+        return function (a, b) {
+          if (sort.key === "symbol") {
+            var s = a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0;
+            return s * sort.dir || compareRows(a, b);
+          }
+          var va = sortValue(a, sort.key);
+          var vb = sortValue(b, sort.key);
+          if (va == null && vb == null) return compareRows(a, b);
+          if (va == null) return 1;
+          if (vb == null) return -1;
+          return (va - vb) * sort.dir || compareRows(a, b);
+        };
+      }
+      // 點表頭三段循環：數值欄由大到小→由小到大→預設；
+      // 代號 A→Z→Z→A→預設。換欄位重新從第一段開始。
+      function cycleSort(tab, key) {
+        var cur = state.sort[tab];
+        var firstDir = key === "symbol" ? 1 : -1;
+        if (!cur || cur.key !== key) state.sort[tab] = { key: key, dir: firstDir };
+        else if (cur.dir === firstDir) state.sort[tab] = { key: key, dir: -firstDir };
+        else state.sort[tab] = null;
+        render();
+      }
+      function rowsFor(list) {
+        var src = list === "watch" ? WATCH : MAIN;
+        var rows = [];
+        src.forEach(function (t) {
+          if (state.details[t.symbol]) rows.push(state.details[t.symbol]);
+        });
+        var sort = state.sort[list];
+        rows.sort(sort ? compareSorted(sort) : compareRows);
+        return rows;
+      }
+      function dataDateFor(list) {
+        var rows = rowsFor(list);
+        var d = null;
+        rows.forEach(function (r) { if (!d || r.dataDate > d) d = r.dataDate; });
+        return d;
+      }
+
+      // ------------------------------------------------------------- fetch
+      // Loads config/stocks.json and data/snapshot.json produced by GitHub
+      // Actions (Python updater with browser User-Agent), avoiding browser
+      // CORS blocks against Yahoo Finance.
+      function dedupeBars(bars) {
+        var byDate = {};
+        for (var i = 0; i < bars.length; i++) {
+          var b = bars[i];
+          if (b && b.date) byDate[b.date] = b;
+        }
+        return Object.keys(byDate).sort().map(function (d) { return byDate[d]; });
+      }
+      function fetchJson(path) {
+        var sep = path.indexOf("?") >= 0 ? "&" : "?";
+        var url = path + sep + "t=" + Date.now();
+        return fetch(url, { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("無法載入 " + path + "（HTTP " + res.status + "）");
+          return res.json();
+        });
+      }
+      function updateFooter() {
+        var el = document.getElementById("footerSource");
+        if (!el) return;
+        var m = state.snapshotMeta;
+        el.textContent =
+          "資料來源 " + (m.source || "Yahoo Finance") +
+          "（日K，range=6mo，主要持股 " + MAIN.length + " 檔＋觀察清單 " + WATCH.length +
+          " 檔；指數與期貨用 Yahoo 對照代號，如 .SPX=^GSPC、NQmain=NQ=F）。由 GitHub Actions 依美股交易日盤中與週二至週六 08:05（台北時間）自動更新" +
+          (m.updatedAtTaipei ? "，最後更新：" + m.updatedAtTaipei + "（台北時間）" : "") +
+          "。本頁為判讀示意，非投資建議。";
+      }
+      function loadAll() {
+        state.loading = true;
+        state.error = null;
+        render();
+        return Promise.all([
+          fetchJson("./config/stocks.json"),
+          fetchJson("./data/snapshot.json"),
+        ]).then(function (pair) {
+          var cfg = pair[0];
+          var snap = pair[1];
+          MAIN = cfg.main || [];
+          WATCH = cfg.watch || [];
+          CATS = cfg.categories || { main: [], watch: [] };
+          CHART_BARS = cfg.chartBars || 44;
+          state.totalCount = MAIN.length + WATCH.length;
+          rebuildCategoryIndex();
+
+          state.snapshotMeta = {
+            asOf: snap.asOf || "",
+            updatedAtTaipei: snap.updatedAtTaipei || "",
+            marketMode: snap.marketMode || "close",
+            marketLabel: snap.marketLabel || "美股收盤",
+            slotLabel: snap.slotLabel || "",
+            source: snap.source || "Yahoo Finance",
+          };
+
+          var barsMap = snap.bars || {};
+          var reportedMissing = Array.isArray(snap.missing) ? snap.missing.slice() : [];
+          var details = {};
+          var allMissing = reportedMissing.slice();
+
+          function ingest(listName, items) {
+            items.forEach(function (t) {
+              var rows = barsMap[t.symbol];
+              if (rows && rows.length >= 10) {
+                var bars = dedupeBars(rows.map(function (a) {
+                  return { date: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] };
+                }));
+                if (bars.length >= 10) {
+                  details[t.symbol] = computeDetail(t.symbol, t.name, listName, bars);
+                  return;
+                }
+              }
+              if (allMissing.indexOf(t.symbol) < 0) allMissing.push(t.symbol);
+            });
+          }
+          ingest("main", MAIN);
+          ingest("watch", WATCH);
+
+          state.details = details;
+          state.missing = allMissing;
+          state.fetchedAt = new Date();
+          state.loading = false;
+          updateFooter();
+          render();
+          if (state.selected) renderDetail();
+        }).catch(function (err) {
+          state.loading = false;
+          state.error = (location.protocol === "file:")
+            ? "以本地 file:// 開啟時瀏覽器會阻擋讀取 JSON，請透過 GitHub Pages 網址或本機伺服器（python3 -m http.server）開啟。"
+            : (err && err.message ? err.message : "載入資料失敗，請稍後重試。");
+          render();
+        });
+      }
+
+      // ----------------------------------------------------------- compute
+      function smaSeries(values, period) {
+        var out = new Array(values.length).fill(null);
+        var sum = 0;
+        for (var i = 0; i < values.length; i++) {
+          sum += values[i] || 0;
+          if (i >= period) sum -= values[i - period] || 0;
+          if (i >= period - 1) out[i] = sum / period;
+        }
+        return out;
+      }
+      function emaSeries(values, period) {
+        var k = 2 / (period + 1);
+        var out = [];
+        var prev = values[0] || 0;
+        for (var i = 0; i < values.length; i++) {
+          var v = values[i] != null ? values[i] : prev;
+          prev = i === 0 ? v : v * k + prev * (1 - k);
+          out.push(prev);
+        }
+        return out;
+      }
+
+      /* Trendline rules (Yang, confirmed 2026-12-19; same logic as the
+         private page): a descending segment starts at the highest high of
+         a decline and ends at the lowest high in the 6-10 trading-day
+         window after the start (start anchor = extreme 5-9 steps back
+         from the end day); ascending mirrors through lows. Wrong-direction
+         slope = 未成形. Breakout/breakdown is judged against the line
+         extended to that same day （當日線位）; once broken the line
+         freezes at its end anchor （已突破/已跌破） and keeps its original
+         segment until a genuinely new segment (starting after the break
+         day) forms — never redrawn to later highs/lows. Ascending
+         segments must span at least 6 steps before they can freeze
+         (MP 11/25 low 33.03 -> 12/04 low 38.04, broken 12/07); the
+         descending floor is 5 steps (COHR 12/01 high 271.11 -> 12/08
+         high 241.65, broken 12/09; GOOG 12/04 -> 12/16, broken 12/17;
+         BE ascending held). With no freeze the line connects to the
+         latest day （壓回/守住）. */
+      function trendCandidate(bars, endIdx, dir) {
+        if (endIdx - 5 < 0) return null;
+        var endBar = bars[endIdx];
+        if (!endBar) return null;
+        var val = function (b) { return dir === "down" ? b.h : b.l; };
+        var startIdx = -1;
+        var startVal = dir === "down" ? -Infinity : Infinity;
+        for (var i = Math.max(0, endIdx - 9); i <= endIdx - 5; i++) {
+          var b = bars[i];
+          if (!b) continue;
+          var v = val(b);
+          if (dir === "down" ? v > startVal : v < startVal) {
+            startVal = v;
+            startIdx = i;
+          }
+        }
+        if (startIdx < 0) return null;
+        var endVal = val(endBar);
+        var slope = (endVal - startVal) / (endIdx - startIdx);
+        if (dir === "down" ? slope >= 0 : slope <= 0) return null;
+        return { startIdx: startIdx, startVal: startVal, endIdx: endIdx, endVal: endVal };
+      }
+
+      function findTrendline(bars, dir, chartStart) {
+        var n = bars.length;
+        var last = n - 1;
+        var lastBar = bars[last];
+        if (!lastBar) return null;
+        var close = lastBar.c;
+        var val = function (b) { return dir === "down" ? b.h : b.l; };
+        var beyond = function (lineValue, c) {
+          return dir === "down" ? c > lineValue : c < lineValue;
+        };
+        var lineAt = function (cand, idx) {
+          return cand.endVal +
+            ((cand.endVal - cand.startVal) / (cand.endIdx - cand.startIdx)) *
+              (idx - cand.endIdx);
+        };
+        function toTrend(cand, status, breakDate) {
+          return {
+            status: status,
+            distPct: round(((close - cand.endVal) / cand.endVal) * 100, 2),
+            lineValue: round(cand.endVal),
+            anchor1: {
+              date: bars[cand.startIdx] ? bars[cand.startIdx].date : "",
+              price: round(cand.startVal),
+              chartIdx: cand.startIdx - chartStart,
+            },
+            anchor2: {
+              date: bars[cand.endIdx] ? bars[cand.endIdx].date : "",
+              price: round(cand.endVal),
+              chartIdx: cand.endIdx - chartStart,
+            },
+            frozen: breakDate != null,
+            breakDate: breakDate,
+          };
+        }
+        var frozen = null;
+        for (var e = 5; e < last; e++) {
+          var cand = trendCandidate(bars, e, dir);
+          if (!cand) continue;
+          if (dir === "up" && cand.endIdx - cand.startIdx < 6) continue;
+          var extreme = cand.endVal;
+          for (var i = e; i <= last; i++) {
+            var b = bars[i];
+            if (!b) continue;
+            extreme = dir === "down"
+              ? Math.min(extreme, val(b))
+              : Math.max(extreme, val(b));
+          }
+          if (extreme !== cand.endVal) continue;
+          var nextBar = bars[e + 1];
+          if (!nextBar) continue;
+          if (beyond(lineAt(cand, e + 1), nextBar.c) &&
+              beyond(lineAt(cand, last), close) &&
+              (!frozen || cand.startIdx > frozen.breakIdx)) {
+            frozen = { cand: cand, breakIdx: e + 1 };
+          }
+        }
+        var active = trendCandidate(bars, last, dir);
+        if (frozen && (!active || active.startIdx <= frozen.breakIdx)) {
+          return toTrend(frozen.cand, dir === "down" ? "已突破" : "已跌破",
+            bars[frozen.breakIdx] ? bars[frozen.breakIdx].date : null);
+        }
+        if (!active) return null;
+        return toTrend(active, dir === "down" ? "壓回" : "守住", null);
+      }
+
+      function maCell(series, close) {
+        var value = series[series.length - 1];
+        if (value == null) return { value: null, distPct: null };
+        return { value: round(value), distPct: round(((close - value) / value) * 100, 2) };
+      }
+
+      function computeDetail(symbol, name, list, bars) {
+        bars = dedupeBars(bars);
+        var n = bars.length;
+        var last = bars[n - 1];
+        var prev = bars[n - 2];
+        var closes = bars.map(function (b) { return b.c; });
+        var volumes = bars.map(function (b) { return b.v; });
+        var ma5 = smaSeries(closes, 5);
+        var ma10 = smaSeries(closes, 10);
+        var ma20 = smaSeries(closes, 20);
+        var ma60 = smaSeries(closes, 60);
+        var volMa5 = smaSeries(volumes, 5);
+        var ema12 = emaSeries(closes, 12);
+        var ema26 = emaSeries(closes, 26);
+        var macdLine = closes.map(function (_, i) { return ema12[i] - ema26[i]; });
+        var signalLine = emaSeries(macdLine, 9);
+        var histLine = macdLine.map(function (m, i) { return m - signalLine[i]; });
+        var chartStart = Math.max(0, n - CHART_BARS);
+        var chartBars = [];
+        for (var i = chartStart; i < n; i++) {
+          var b = bars[i];
+          chartBars.push({
+            date: b.date, o: round(b.o), h: round(b.h), l: round(b.l), c: round(b.c),
+            v: Math.round(b.v),
+            ma5: ma5[i] != null ? round(ma5[i]) : null,
+            ma10: ma10[i] != null ? round(ma10[i]) : null,
+            ma20: ma20[i] != null ? round(ma20[i]) : null,
+            ma60: ma60[i] != null ? round(ma60[i]) : null,
+            volMa5: volMa5[i] != null ? Math.round(volMa5[i]) : null,
+            macd: round(macdLine[i]), signal: round(signalLine[i]), hist: round(histLine[i]),
+          });
+        }
+        var volAvg5 = volMa5[n - 1];
+        var down = findTrendline(bars, "down", chartStart);
+        var up = findTrendline(bars, "up", chartStart);
+        var curMa60 = ma60[n - 1];
+        var prevMa60 = ma60[n - 2];
+        return {
+          symbol: symbol, name: name, category: categoryOf(symbol, list), list: list,
+          dataDate: last.date,
+          close: round(last.c),
+          changePct: round(((last.c - prev.c) / prev.c) * 100, 2),
+          down: down, up: up,
+          ma60: maCell(ma60, last.c), ma5: maCell(ma5, last.c),
+          ma10: maCell(ma10, last.c), ma20: maCell(ma20, last.c),
+          macd: { value: round(macdLine[n - 1]), signal: round(signalLine[n - 1]), hist: round(histLine[n - 1]) },
+          volume: Math.round(last.v),
+          volRatio: volAvg5 && volAvg5 > 0 ? round(last.v / volAvg5, 2) : null,
+          justBreakout: !!(down && down.breakDate === last.date),
+          justBreakdown: !!(up && up.breakDate === last.date),
+          justAboveMa60: curMa60 != null && prevMa60 != null && prev.c < prevMa60 && last.c >= curMa60,
+          justBelowMa60: curMa60 != null && prevMa60 != null && prev.c >= prevMa60 && last.c < curMa60,
+          bars: chartBars,
+        };
+      }
+
+      // ------------------------------------------------------------ render
+      function eventBadges(r) {
+        var out = "";
+        if (r.justBreakout) out += '<span class="badge up">剛突破</span>';
+        if (r.justBreakdown) out += '<span class="badge down">剛跌破</span>';
+        if (r.justAboveMa60) out += '<span class="badge up">站上季線</span>';
+        if (r.justBelowMa60) out += '<span class="badge down">跌破季線</span>';
+        return out;
+      }
+      function trendCell(trend) {
+        if (!trend) return '<span class="faint">未成形</span>';
+        var above = trend.distPct >= 0;
+        var near = (trend.status === "壓回" || trend.status === "守住") &&
+          Math.abs(trend.distPct) <= 2;
+        return '<span class="num">' +
+          (near ? '<span class="near-dot" title="距趨勢線 2% 內"></span>' : "") +
+           '<span class="st" style="font-weight:600;color:' + (above ? "var(--up)" : "var(--down)") + '">' +
+          esc(trend.status) + '</span> <span class="pct" style="font-weight:600;color:' + (above ? "var(--up)" : "var(--down)") + '">' + fmtSignedPct(trend.distPct) + "</span>" +
+          '<span class="cellsub">（' + fmtPrice(trend.lineValue) + "）</span></span>";
+      }
+      function maCellView(cell) {
+        if (cell.value == null || cell.distPct == null) return '<span class="faint">資料不足</span>';
+        var above = cell.distPct >= 0;
+        return '<span class="num"><span class="st" style="color:' + (above ? "var(--up)" : "var(--down)") + '">' +
+          (above ? "線上" : "線下") + '</span> <span class="pct" style="color:' + (above ? "var(--up)" : "var(--down)") + '">' + fmtSignedPct(cell.distPct) + "</span>" +
+          '<span class="cellsub">' + fmtPrice(cell.value) + "</span></span>";
+      }
+      function macdCell(r) {
+        return '<span class="num"><span style="color:' +
+          (r.macd.hist >= 0 ? "var(--up)" : "var(--down)") + '">' +
+          r.macd.value.toFixed(2) + '</span><span class="cellsub">柱 ' +
+          (r.macd.hist >= 0 ? "+" : "") + r.macd.hist.toFixed(2) + "</span></span>";
+      }
+      function volCell(r) {
+        var hot = r.volRatio != null && r.volRatio >= 2;
+        return '<span class="num"><span' +
+          (hot ? ' style="font-weight:600;color:var(--near)"' : "") + ">" +
+          (r.volRatio == null ? "—" : r.volRatio.toFixed(2) + "倍") +
+          '</span><span class="cellsub">' +
+          (r.volume ? fmtVol(r.volume) : "—") + "</span></span>";
+      }
+      function stripCells(r) {
+        var cells = [
+          ["1.下降趨勢線", trendCell(r.down)],
+          ["2.上升趨勢線", trendCell(r.up)],
+          ["3.季線", maCellView(r.ma60)],
+          ["4.五日線", maCellView(r.ma5)],
+          ["5.十日線", maCellView(r.ma10)],
+          ["6.月線", maCellView(r.ma20)],
+          ["MACD", macdCell(r)],
+          ["量/5日均量", volCell(r)],
+        ];
+        return cells.map(function (c) {
+          return '<div class="cell"><div class="lbl">' + c[0] +
+            '</div><div class="val">' + c[1] + "</div></div>";
+        }).join("");
+      }
+      function alertChip(label, symbols, color) {
+        var inner = symbols.length === 0
+          ? '<span class="none">無</span>'
+          : symbols.map(function (s) {
+              return '<button type="button" class="num" data-open="' + esc(s) +
+                '" aria-label="查看 ' + esc(s) + ' 圖表" style="color:' + color + '">' +
+                esc(s) + "</button>";
+            }).join("");
+        return '<span class="chip"><span class="dot" style="background:' + color +
+          '"></span><span class="lbl">' + esc(label) + "</span>" + inner + "</span>";
+      }
+
+      function renderTabs() {
+        [["main", "tabMain", "主要持股", MAIN.length],
+         ["watch", "tabWatch", "觀察清單", WATCH.length]].forEach(function (cfg) {
+          var el = document.getElementById(cfg[1]);
+          var events = rowsFor(cfg[0]).filter(isImportantEvent).length;
+          el.setAttribute("aria-selected", state.tab === cfg[0] ? "true" : "false");
+          el.setAttribute("aria-label", cfg[2] + " " + cfg[3] + " 檔");
+          el.innerHTML = esc(cfg[2]) + ' <span class="cnt num">' + cfg[3] + " 檔</span>" +
+            (events > 0 ? ' <span class="ev num" title="重要事件檔數">' + events + "</span>" : "");
+        });
+      }
+
+      function sortDirText(sort) {
+        if (sort.key === "symbol") return sort.dir === 1 ? "A→Z" : "Z→A";
+        return sort.dir === 1 ? "由小到大" : "由大到小";
+      }
+      function sortHeader(tab, key, label, cls) {
+        var sort = state.sort[tab];
+        var active = !!(sort && sort.key === key);
+        var arrow = active ? (sort.dir === 1 ? "▲" : "▼") : "↕";
+        var hint = "依" + SORT_LABELS[key] + "排序" +
+          (active ? "，目前" + sortDirText(sort) : "");
+        return "<th" + (cls ? ' class="' + cls + '"' : "") +
+          (active ? ' aria-sort="' + (sort.dir === 1 ? "ascending" : "descending") + '"' : "") +
+          '><button type="button" class="sortbtn' + (active ? " active" : "") +
+          '" data-sort="' + key + '" aria-label="' + esc(hint) + '" title="' +
+          esc(hint) + '">' + esc(label) +
+          '<span class="arrow" aria-hidden="true">' + arrow + "</span></button></th>";
+      }
+
+      function render() {
+        renderTabs();
+        if (state.selected) return; // list stays mounted underneath detail
+        var tab = state.tab;
+        var allRows = rowsFor(tab);
+        var q = state.query[tab].trim().toUpperCase();
+        var rows = q ? allRows.filter(function (r) {
+          return r.symbol.toUpperCase().indexOf(q) >= 0 ||
+            r.name.toUpperCase().indexOf(q) >= 0;
+        }) : allRows;
+        var dataDate = dataDateFor(tab);
+        var missingHere = state.missing.filter(function (s) {
+          return (tab === "watch" ? WATCH : MAIN).some(function (t) { return t.symbol === s; });
+        });
+
+        var alerts = { justBreakout: [], justBreakdown: [], justAboveMa60: [],
+          justBelowMa60: [], pressed: [], broken: [], near: [] };
+        allRows.forEach(function (r) {
+          if (r.justBreakout) alerts.justBreakout.push(r.symbol);
+          if (r.justBreakdown) alerts.justBreakdown.push(r.symbol);
+          if (r.justAboveMa60) alerts.justAboveMa60.push(r.symbol);
+          if (r.justBelowMa60) alerts.justBelowMa60.push(r.symbol);
+          if (r.down && r.down.status === "壓回") alerts.pressed.push(r.symbol);
+          if (r.up && (r.up.status === "已跌破" || r.up.status === "跌破")) alerts.broken.push(r.symbol);
+          var nearDown = r.down && r.down.status === "壓回" && Math.abs(r.down.distPct) <= 2;
+          var nearUp = r.up && r.up.status === "守住" && Math.abs(r.up.distPct) <= 2;
+          if (nearDown || nearUp) alerts.near.push(r.symbol);
+        });
+
+        // 預設：重要事件最上方一組，其後照分類分組；事件組不在分類組
+        // 重複出現。點表頭排序時全分頁一起排，暫時不分分類列。
+        var sort = state.sort[tab];
+        var groups = [];
+        if (sort) {
+          groups.push({ label: null, rows: rows });
+        } else {
+          var important = rows.filter(isImportantEvent);
+          var rest = rows.filter(function (r) { return !isImportantEvent(r); });
+          if (important.length) groups.push({ label: "重要事件", rows: important });
+          (CATS[tab] || []).forEach(function (cat) {
+            var inCat = rest.filter(function (r) { return r.category === cat.label; });
+            if (inCat.length) groups.push({ label: cat.label, rows: inCat });
+          });
+          var known = {};
+          (CATS[tab] || []).forEach(function (c) { known[c.label] = true; });
+          var other = rest.filter(function (r) { return !known[r.category]; });
+          if (other.length) groups.push({ label: "其他", rows: other });
+        }
+
+        var meta = state.snapshotMeta;
+        var isIntraday = meta.marketMode === "intraday";
+        var priceColLabel = isIntraday ? "現價(盤中)" : "收盤";
+        var statusText = state.loading
+          ? "載入最新資料中…"
+          : state.error
+            ? state.error
+            : meta.updatedAtTaipei
+              ? "資料更新於 " + meta.updatedAtTaipei + "（台北時間）" +
+                (meta.slotLabel ? "・" + meta.slotLabel : "")
+              : state.fetchedAt
+                ? "已重新整理 " + state.fetchedAt.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
+                : "";
+
+        var html = "";
+        html += '<div class="head"><div><h1>' +
+          (tab === "watch" ? "觀察清單趨勢線" : "經常性持股趨勢線") +
+          (isIntraday ? '<span class="mode-pill">盤中現價</span>' : "") + "</h1>" +
+          '<div class="sub">' + (dataDate
+            ? "資料日期 " + esc(dataDate) + "（" + esc(meta.marketLabel || "美股收盤") + "）・來源 " + esc(meta.source || "Yahoo Finance")
+            : "來源 Yahoo Finance") + "</div>" +
+          '<div class="status">' + esc(statusText) + "</div></div>" +
+          '<button type="button" class="btn" id="refreshBtn"' +
+          (state.loading ? " disabled" : "") + ">" +
+          (state.loading ? "更新中…" : "重新整理") + "</button></div>";
+
+        if (state.loading) {
+          html += '<div class="progress" aria-hidden="true"><div style="width:65%"></div></div>';
+        }
+
+        html += '<div class="searchrow"><input type="search" id="searchInput" ' +
+          'placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱" value="' +
+          esc(state.query[tab]) + '">' +
+          (q ? '<span class="match">符合 ' + rows.length + " 檔</span>" : "") +
+          (sort ? '<span class="match">目前依「' + esc(SORT_LABELS[sort.key]) +
+            "」" + sortDirText(sort) + "排序（不分分類）</span>" : "") + "</div>";
+
+        if (missingHere.length) {
+          html += '<p class="missing">抓不到最新資料（已保留舊快照或略過，請檢查代號）：' +
+            '<span class="num" style="font-weight:600">' +
+            esc(missingHere.join("、")) + "</span></p>";
+        }
+
+        if (allRows.length) {
+          html += '<div class="chips">' +
+            alertChip("剛突破", alerts.justBreakout, "var(--up)") +
+            alertChip("剛跌破", alerts.justBreakdown, "var(--down)") +
+            alertChip("站上季線", alerts.justAboveMa60, "var(--up)") +
+            alertChip("跌破季線", alerts.justBelowMa60, "var(--down)") +
+            alertChip("接近趨勢線（2%內）", alerts.near, "var(--near)") +
+            alertChip("壓回下降線下", alerts.pressed, "var(--down)") +
+            alertChip("跌破上升線", alerts.broken, "var(--down)") +
+            "</div>";
+        }
+
+        if (!allRows.length && state.loading) {
+          html += '<p class="empty">載入中…正在讀取最新日K快照</p>';
+        } else if (!allRows.length) {
+          html += '<div class="empty"><p>' + esc(state.error || "抓不到資料，請確認網路後重試。") + '</p>' +
+            '<button type="button" class="btn btn-primary" id="retryBtn">重新整理</button></div>';
+        } else if (!rows.length) {
+          html += '<p class="empty">沒有符合「' + esc(state.query[tab]) + '」的股票。</p>';
+        } else {
+          // Table at every width (phone: sideways scroll, symbol frozen)
+          html += '<div class="tablewrap"><table><thead><tr>' +
+            sortHeader(tab, "symbol", "代號", "sym") +
+            sortHeader(tab, "close", priceColLabel, "r") +
+            sortHeader(tab, "down", "1.下降趨勢線") +
+            sortHeader(tab, "up", "2.上升趨勢線") +
+            sortHeader(tab, "ma60", "3.季線") +
+            sortHeader(tab, "ma5", "4.五日線") +
+            sortHeader(tab, "ma10", "5.十日線") +
+            sortHeader(tab, "ma20", "6.月線") +
+            sortHeader(tab, "macd", "MACD") +
+            sortHeader(tab, "vol", "量/5日均量", "r") +
+            "</tr></thead><tbody>";
+          groups.forEach(function (g) {
+            if (g.label) {
+              html += '<tr class="group"><td colspan="10"><span class="group-head">' +
+                '<span class="group-label' +
+                (g.label === "重要事件" ? " important" : "") + '">' + esc(g.label) +
+                '</span><span class="group-cnt num">' + g.rows.length +
+                " 檔</span></span></td></tr>";
+            }
+            g.rows.forEach(function (r) {
+              var col = r.changePct >= 0 ? "var(--up)" : "var(--down)";
+              html += '<tr class="row" data-open="' + esc(r.symbol) + '">' +
+                '<td class="sym"><button type="button" class="symbtn" data-open="' +
+                esc(r.symbol) + '" aria-label="查看 ' + esc(r.symbol) + " " + esc(r.name) +
+                ' 圖表"><span class="code num">' + esc(r.symbol) + "</span>" +
+                eventBadges(r) + '<span class="name">' + esc(r.name) + "</span></button></td>" +
+                '<td class="r num"><span style="font-weight:600;color:' + col + '">' +
+                fmtPrice(r.close) + '</span><span class="cellsub" style="color:' + col + '">' +
+                fmtSignedPct(r.changePct, 2) + "</span></td>" +
+                "<td>" + trendCell(r.down) + "</td><td>" + trendCell(r.up) + "</td>" +
+                "<td>" + maCellView(r.ma60) + "</td><td>" + maCellView(r.ma5) + "</td>" +
+                "<td>" + maCellView(r.ma10) + "</td><td>" + maCellView(r.ma20) + "</td>" +
+                "<td>" + macdCell(r) + '</td><td class="r">' + volCell(r) + "</td></tr>";
+            });
+          });
+          html += "</tbody></table></div>";
+        }
+
+        html += '<p class="note">' +
+          "點任一表頭可排序：數值欄第一次由大到小（▼）、再點由小到大（▲）、第三次恢復預設；代號第一次 A→Z、再點 Z→A、第三次恢復預設。排序時全分頁一起排、不分分類，趨勢線與均線欄用距線位 %、收盤欄用漲跌幅、MACD 用 MACD 值、量欄用倍數，未成形／資料不足排最後。" +
+          (tab === "watch"
+          ? "排序：剛突破、剛跌破、剛站上季線、剛跌破季線同列最上面「重要事件」一組（紅／綠標記，不在分類組重複出現），其後照分類排列：光通訊與網通、AI晶片與半導體、電力與核能、太空與國防、軟體與平台、稀土與原物料、其他、指數、ETF與期貨；每次更新後重新排序。"
+          : "排序：剛突破、剛跌破、剛站上季線、剛跌破季線同列最上面「重要事件」一組（紅／綠標記，不在分類組重複出現），其後照分類排列：平台與其他、光通訊、AI晶片與記憶體、電力與能源、網通與半導體；每次更新後重新排序。") +
+          "接近突破／接近跌破（距線位 2% 內）以黃點標示，留在原分類。下降線收盤站上當日線位就凍結在終點高點、標已突破，不再往後連到後來的高點；上升線跌破當日線位同理凍結、標已跌破；沒破的進行中線連到最新一天（壓回／守住）。剛突破／剛跌破＝突破／跌破日就是最新交易日；站上／跌破季線＝收盤與前一交易日反向穿越 60 日均線。點任一檔看近兩個月日K圖。趨勢線欄括號為終點錨點價（凍結點或最新一天的高／低點），% 為收盤距錨點價的幅度；黃點表示距線位 2% 內。</p>";
+
+        // Keep the table's sideways scroll position across re-renders
+        // (e.g. tapping a far-right header to sort on a phone).
+        var oldWrap = document.querySelector("#tableView .tablewrap");
+        var keepScrollLeft = oldWrap ? oldWrap.scrollLeft : 0;
+        document.getElementById("tableView").innerHTML = html;
+        if (keepScrollLeft) {
+          var newWrap = document.querySelector("#tableView .tablewrap");
+          if (newWrap) newWrap.scrollLeft = keepScrollLeft;
+        }
+        bindList();
+      }
+
+      function bindList() {
+        var refreshBtn = document.getElementById("refreshBtn");
+        if (refreshBtn) refreshBtn.addEventListener("click", function () { loadAll(); });
+        var retryBtn = document.getElementById("retryBtn");
+        if (retryBtn) retryBtn.addEventListener("click", function () { loadAll(); });
+        var input = document.getElementById("searchInput");
+        if (input) {
+          input.addEventListener("input", function () {
+            state.query[state.tab] = input.value;
+            var pos = input.selectionStart;
+            render();
+            var again = document.getElementById("searchInput");
+            if (again) {
+              again.focus();
+              try { again.setSelectionRange(pos, pos); } catch (e) {}
+            }
+          });
+        }
+        Array.prototype.forEach.call(
+          document.querySelectorAll("#tableView [data-sort]"),
+          function (el) {
+            el.addEventListener("click", function () {
+              cycleSort(state.tab, el.getAttribute("data-sort"));
+            });
+          }
+        );
+        Array.prototype.forEach.call(
+          document.querySelectorAll("#tableView [data-open]"),
+          function (el) {
+            el.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              openDetail(el.getAttribute("data-open"), true);
+            });
+          }
+        );
+      }
+
+      // ------------------------------------------------------------ detail
+      function openDetail(symbol, push) {
+        if (!state.selected) state.listScrollY = window.scrollY || 0;
+        state.selected = symbol;
+        state.hoverIdx = null;
+        var d = state.details[symbol];
+        if (d && d.list !== state.tab) state.tab = d.list;
+        if (push && window.history && history.pushState) {
+          try { history.pushState({ symbol: symbol }, "", "#" + symbol); } catch (e) {}
+        }
+        document.getElementById("listView").hidden = true;
+        var detailEl = document.getElementById("detail");
+        detailEl.hidden = false;
+        detailEl.style.transform = "";
+        window.scrollTo(0, 0);
+        renderDetail();
+      }
+      function closeDetail(fromPop) {
+        state.selected = null;
+        state.hoverIdx = null;
+        document.getElementById("detail").hidden = true;
+        document.getElementById("listView").hidden = false;
+        render();
+        var y = state.listScrollY;
+        requestAnimationFrame(function () { window.scrollTo(0, y); });
+        if (!fromPop && window.history && history.state && history.state.symbol) {
+          history.back();
+        }
+      }
+      function goBack() { closeDetail(false); }
+
+      function renderDetail() {
+        var symbol = state.selected;
+        if (!symbol) return;
+        var d = state.details[symbol];
+        var rows = rowsFor(state.tab);
+        var idx = -1;
+        rows.forEach(function (r, i) { if (r.symbol === symbol) idx = i; });
+        var prevRow = idx > 0 ? rows[idx - 1] : null;
+        var nextRow = idx >= 0 && idx < rows.length - 1 ? rows[idx + 1] : null;
+        var tabLabel = state.tab === "watch" ? "觀察清單" : "主要持股";
+        var marketLabel = state.snapshotMeta.marketLabel || "美股收盤";
+
+        var html = '<div class="detail-nav">' +
+          '<button type="button" class="backbtn" id="backBtn" aria-label="返回' +
+          tabLabel + '列表">← 返回列表</button>' +
+          '<span class="navtab">' + tabLabel + "</span>" +
+          '<span class="prevnext">' +
+          '<button type="button" class="num" id="prevBtn"' + (prevRow ? "" : " disabled") +
+          ' aria-label="' + (prevRow ? "上一檔 " + esc(prevRow.symbol) : "上一檔") + '">' +
+          (prevRow ? "‹ " + esc(prevRow.symbol) : "‹") + "</button>" +
+          '<button type="button" class="num" id="nextBtn"' + (nextRow ? "" : " disabled") +
+          ' aria-label="' + (nextRow ? "下一檔 " + esc(nextRow.symbol) : "下一檔") + '">' +
+          (nextRow ? esc(nextRow.symbol) + " ›" : "›") + "</button></span></div>";
+
+        if (!d) {
+          html += '<p class="empty">' + esc(symbol) +
+            (state.loading ? " 資料載入中…" : " 抓不到資料，請返回列表按「重新整理」。") + "</p>";
+        } else {
+          var col = d.changePct >= 0 ? "var(--up)" : "var(--down)";
+          html += '<div class="detail-head"><h1 class="num">' + esc(d.symbol) +
+            eventBadges(d) + '</h1><span class="name">' + esc(d.name) + "</span>" +
+            (d.category ? '<span class="cat">' + esc(d.category) + "</span>" : "") +
+            '<span class="px num" style="color:' + col + '">' + fmtPrice(d.close) +
+            " " + fmtSignedPct(d.changePct, 2) + "</span>" +
+            '<span class="meta">' + esc(d.dataDate) + " " + esc(marketLabel) + "・量 " + fmtVol(d.volume) +
+            (d.volRatio != null ? "（5日均量 " + d.volRatio.toFixed(2) + "倍）" : "") +
+            "</span></div>";
+          html += '<div class="strip lg">' + stripCells(d) + "</div>";
+          html += '<div class="chartbox" data-no-swipe-back id="chartBox"></div>';
+          html += '<p class="note">近兩個月日K；橘色下降線由一段下降的最高高點連到其後 6–10 ' +
+            "日窗格內的最低高點、藍色上升線鏡像連最低低點到其後窗格內的最高低點，圓點為錨點。收盤站上／跌破當日線位後線就凍結在終點錨點、不再往後連（已突破／已跌破），沒破的進行中線才連到最新一天。價格圖底部為成交量與 5 " +
+            "日均量虛線，下方為 MACD(12,26,9)。在圖上滑動可看每日開高低收。往左滑（圖表以外）或從螢幕左邊緣往右滑，可回上一頁列表。</p>";
+        }
+        document.getElementById("detail").innerHTML = html;
+        document.getElementById("backBtn").addEventListener("click", goBack);
+        var prevBtn = document.getElementById("prevBtn");
+        var nextBtn = document.getElementById("nextBtn");
+        if (prevBtn && prevRow) prevBtn.addEventListener("click", function () {
+          openDetail(prevRow.symbol, false);
+          if (history.replaceState) { try { history.replaceState({ symbol: prevRow.symbol }, "", "#" + prevRow.symbol); } catch (e) {} }
+        });
+        if (nextBtn && nextRow) nextBtn.addEventListener("click", function () {
+          openDetail(nextRow.symbol, false);
+          if (history.replaceState) { try { history.replaceState({ symbol: nextRow.symbol }, "", "#" + nextRow.symbol); } catch (e) {} }
+        });
+        if (d) drawChart(d);
+      }
+
+      // ------------------------------------------------------------- chart
+      function trendValueAt(t, idx) {
+        var slope = (t.anchor2.price - t.anchor1.price) /
+          (t.anchor2.chartIdx - t.anchor1.chartIdx);
+        return t.anchor1.price + slope * (idx - t.anchor1.chartIdx);
+      }
+      function maPath(bars, key, x, y) {
+        var d = "", pen = false;
+        bars.forEach(function (b, i) {
+          var v = b[key];
+          if (v == null) { pen = false; return; }
+          d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1);
+          pen = true;
+        });
+        return d;
+      }
+      function linePath(values, x, y) {
+        return values.map(function (v, i) {
+          return (i === 0 ? "M" : "L") + x(i).toFixed(1) + "," + y(v).toFixed(1);
+        }).join("");
+      }
+      function swatch(color, dashed) {
+        return '<span class="swatch" aria-hidden="true" style="border-top:2px ' +
+          (dashed ? "dashed" : "solid") + " " + color + '"></span>';
+      }
+      function legendItem(color, label, value, dashed) {
+        return "<span>" + swatch(color, dashed) + esc(label) +
+          (value !== undefined
+            ? ' <span class="num">' + (value == null ? "資料不足" : fmtPrice(value)) + "</span>"
+            : "") + "</span>";
+      }
+      function trendNote(label, color, trend, kind) {
+        if (!trend) return "<span>" + swatch(color) + esc(label) + " 未成形</span>";
+        return "<span>" + swatch(color) + esc(label) + ' <span class="num">' +
+          shortDate(trend.anchor1.date) + " " + kind + fmtPrice(trend.anchor1.price) +
+          " → " + shortDate(trend.anchor2.date) + " " + kind + fmtPrice(trend.anchor2.price) +
+          "，線位 " + fmtPrice(trend.lineValue) + "（" + esc(trend.status) + " " +
+          fmtSignedPct(trend.distPct) +
+          (trend.frozen && trend.breakDate
+            ? "，" + shortDate(trend.breakDate) +
+              (trend.status === "已突破" ? "站上" : "跌破") + "後凍結"
+            : "") + "）</span></span>";
+      }
+
+      function drawChart(detail) {
+        var box = document.getElementById("chartBox");
+        if (!box) return;
+        var width = Math.max(280, Math.floor(box.clientWidth) - 24);
+        var bars = detail.bars;
+        var n = bars.length;
+        var padL = 2, padR = 58, padT = 8;
+        var plotW = Math.max(200, width - padL - padR);
+        var priceH = Math.round(Math.min(430, Math.max(250, width * 0.58)));
+        var macdH = Math.round(priceH * 0.34);
+        var gap = 16, dateH = 20;
+        var priceTop = padT, priceBottom = priceTop + priceH;
+        var macdTop = priceBottom + gap, macdBottom = macdTop + macdH;
+        var totalH = macdBottom + dateH;
+        var band = plotW / Math.max(1, n);
+        var x = function (i) { return padL + (i + 0.5) * band; };
+
+        var lo = Infinity, hi = -Infinity;
+        bars.forEach(function (b) {
+          lo = Math.min(lo, b.l); hi = Math.max(hi, b.h);
+          [b.ma5, b.ma10, b.ma20, b.ma60].forEach(function (v) {
+            if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+          });
+        });
+        [detail.down, detail.up].forEach(function (t) {
+          if (!t) return;
+          [t.anchor1, t.anchor2].forEach(function (a) {
+            lo = Math.min(lo, a.price); hi = Math.max(hi, a.price);
+          });
+        });
+        var pad = (hi - lo) * 0.05 || 1;
+        lo -= pad; hi += pad;
+        var yPrice = function (v) { return priceTop + ((hi - v) / (hi - lo)) * priceH; };
+        var volMax = Math.max.apply(null, bars.map(function (b) { return b.v; }).concat([1]));
+        var volH = priceH * 0.18;
+        var yVol = function (v) { return priceBottom - (v / volMax) * volH; };
+        var macdMax = 0.01;
+        bars.forEach(function (b) {
+          macdMax = Math.max(macdMax, Math.abs(b.macd), Math.abs(b.signal), Math.abs(b.hist));
+        });
+        macdMax *= 1.15;
+        var yMacd = function (v) { return macdTop + ((macdMax - v) / (2 * macdMax)) * macdH; };
+        var candleW = Math.max(2, Math.min(14, band * 0.62));
+        var histW = Math.max(1.5, Math.min(10, band * 0.55));
+
+        var s = "";
+        s += '<div class="readout num" id="readout"></div>';
+        s += '<svg id="stockSvg" width="' + width + '" height="' + totalH +
+          '" role="img" aria-label="' + esc(detail.symbol) +
+          ' 近兩個月日K圖，含五日、十日、月線、季線、趨勢線、成交量與 MACD">';
+        for (var ti = 0; ti < 5; ti++) {
+          var v = lo + ((hi - lo) * ti) / 4;
+          s += '<line x1="' + padL + '" x2="' + (padL + plotW) + '" y1="' + yPrice(v) +
+            '" y2="' + yPrice(v) + '" style="stroke:var(--border)" stroke-width="1" stroke-dasharray="2 4"/>' +
+            '<text x="' + (padL + plotW + 6) + '" y="' + (yPrice(v) + 4) +
+            '" font-size="11" class="num" style="fill:var(--dim)">' + fmtPrice(v) + "</text>";
+        }
+        bars.forEach(function (b, i) {
+          s += '<rect x="' + (x(i) - candleW / 2) + '" y="' + yVol(b.v) + '" width="' + candleW +
+            '" height="' + Math.max(1, priceBottom - yVol(b.v)) + '" style="fill:' +
+            (b.c >= b.o ? "var(--up)" : "var(--down)") + '" opacity="0.45"/>';
+        });
+        s += '<path d="' + maPath(bars, "volMa5", x, yVol) +
+          '" fill="none" style="stroke:var(--dim)" stroke-width="1" stroke-dasharray="4 3" opacity="0.8"/>';
+        [["ma5", "var(--ma5)"], ["ma10", "var(--ma10)"], ["ma20", "var(--ma20)"], ["ma60", "var(--ma60)"]]
+          .forEach(function (cfg) {
+            s += '<path d="' + maPath(bars, cfg[0], x, yPrice) + '" fill="none" style="stroke:' +
+              cfg[1] + '" stroke-width="1.2" opacity="0.9"/>';
+          });
+        bars.forEach(function (b, i) {
+          var color = b.c >= b.o ? "var(--up)" : "var(--down)";
+          var top = yPrice(Math.max(b.o, b.c));
+          var bottom = yPrice(Math.min(b.o, b.c));
+          s += '<line x1="' + x(i) + '" x2="' + x(i) + '" y1="' + yPrice(b.h) + '" y2="' +
+            yPrice(b.l) + '" style="stroke:' + color + '" stroke-width="1"/>' +
+            '<rect x="' + (x(i) - candleW / 2) + '" y="' + top + '" width="' + candleW +
+            '" height="' + Math.max(1, bottom - top) + '" style="fill:' + color + '"/>';
+        });
+        function trendSegment(t, color) {
+          if (!t) return "";
+          if (t.anchor2.chartIdx < 0 || t.anchor1.chartIdx > n - 1) return "";
+          var start = Math.max(t.anchor1.chartIdx, 0);
+          var end = Math.min(t.anchor2.chartIdx, n - 1);
+          var out = '<line x1="' + x(start) + '" y1="' + yPrice(trendValueAt(t, start)) +
+            '" x2="' + x(end) + '" y2="' + yPrice(trendValueAt(t, end)) +
+            '" style="stroke:' + color + '" stroke-width="2" stroke-linecap="round"/>';
+          [t.anchor1, t.anchor2].forEach(function (a) {
+            if (a.chartIdx < 0 || a.chartIdx > n - 1) return;
+            out += '<circle cx="' + x(a.chartIdx) + '" cy="' + yPrice(a.price) +
+              '" r="3.5" style="fill:var(--bg);stroke:' + color + '" stroke-width="2"/>';
+          });
+          return out;
+        }
+        s += trendSegment(detail.down, "var(--line-down)");
+        s += trendSegment(detail.up, "var(--line-up)");
+        s += '<line x1="' + padL + '" x2="' + (padL + plotW) + '" y1="' + yMacd(0) +
+          '" y2="' + yMacd(0) + '" style="stroke:var(--border)" stroke-width="1"/>';
+        bars.forEach(function (b, i) {
+          s += '<rect x="' + (x(i) - histW / 2) + '" y="' + Math.min(yMacd(0), yMacd(b.hist)) +
+            '" width="' + histW + '" height="' +
+            Math.max(1, Math.abs(yMacd(b.hist) - yMacd(0))) + '" style="fill:' +
+            (b.hist >= 0 ? "var(--up)" : "var(--down)") + '" opacity="0.65"/>';
+        });
+        s += '<path d="' + linePath(bars.map(function (b) { return b.macd; }), x, yMacd) +
+          '" fill="none" style="stroke:var(--macd-dif)" stroke-width="1.4"/>';
+        s += '<path d="' + linePath(bars.map(function (b) { return b.signal; }), x, yMacd) +
+          '" fill="none" style="stroke:var(--macd-dea)" stroke-width="1.4"/>';
+        [macdMax / 1.15, 0, -macdMax / 1.15].forEach(function (mv) {
+          s += '<text x="' + (padL + plotW + 6) + '" y="' + (yMacd(mv) + 4) +
+            '" font-size="11" class="num" style="fill:var(--dim)">' + mv.toFixed(1) + "</text>";
+        });
+        s += '<text x="' + (padL + 2) + '" y="' + (macdTop + 12) +
+          '" font-size="11" style="fill:var(--faint)">MACD(12,26,9)</text>';
+        var tickCount = Math.min(6, n);
+        for (var di = 0; di < tickCount; di++) {
+          var idx2 = Math.round((di * (n - 1)) / Math.max(1, tickCount - 1));
+          var b2 = bars[idx2];
+          if (!b2) continue;
+          var anchor = di === 0 ? "start" : di === tickCount - 1 ? "end" : "middle";
+          s += '<text x="' + x(idx2) + '" y="' + (macdBottom + 16) +
+            '" font-size="11" text-anchor="' + anchor + '" class="num" style="fill:var(--dim)">' +
+            shortDate(b2.date) + "</text>";
+        }
+        s += '<line id="crosshair" x1="0" x2="0" y1="' + priceTop + '" y2="' + macdBottom +
+          '" style="stroke:var(--faint);display:none" stroke-width="1" stroke-dasharray="3 3"/>';
+        s += "</svg>";
+        s += '<div class="legend">' +
+          legendItem("var(--ma5)", "五日線", detail.ma5.value) +
+          legendItem("var(--ma10)", "十日線", detail.ma10.value) +
+          legendItem("var(--ma20)", "月線", detail.ma20.value) +
+          legendItem("var(--ma60)", "季線", detail.ma60.value) +
+          legendItem("var(--dim)", "量5日均", undefined, true) +
+          "<span>" + swatch("var(--macd-dif)") + 'DIF <span class="num">' +
+          detail.macd.value.toFixed(2) + "</span></span>" +
+          "<span>" + swatch("var(--macd-dea)") + 'DEA <span class="num">' +
+          detail.macd.signal.toFixed(2) + "</span></span></div>";
+        s += '<div class="legend">' +
+          trendNote("下降線", "var(--line-down)", detail.down, "高") +
+          trendNote("上升線", "var(--line-up)", detail.up, "低") + "</div>";
+        box.innerHTML = s;
+
+        function updateReadout() {
+          var activeIdx = state.hoverIdx != null ? state.hoverIdx : n - 1;
+          var active = bars[activeIdx];
+          var prev = activeIdx > 0 ? bars[activeIdx - 1] : null;
+          var chg = active && prev ? ((active.c - prev.c) / prev.c) * 100 : null;
+          var el = document.getElementById("readout");
+          if (!el || !active) return;
+          el.innerHTML = '<span class="d">' + esc(active.date) + "</span>" +
+            "<span>開 " + fmtPrice(active.o) + "</span><span>高 " + fmtPrice(active.h) +
+            "</span><span>低 " + fmtPrice(active.l) + "</span><span>收 " +
+            '<span style="color:' + (chg == null ? "var(--text)" : chg >= 0 ? "var(--up)" : "var(--down)") +
+            '">' + fmtPrice(active.c) + (chg != null ? " (" + fmtSignedPct(chg, 2) + ")" : "") +
+            "</span></span><span>量 " + fmtVol(active.v) + "</span>";
+          var cross = document.getElementById("crosshair");
+          if (cross) {
+            if (state.hoverIdx != null) {
+              cross.setAttribute("x1", x(state.hoverIdx));
+              cross.setAttribute("x2", x(state.hoverIdx));
+              cross.style.display = "";
+            } else {
+              cross.style.display = "none";
+            }
+          }
+        }
+        updateReadout();
+        var svg = document.getElementById("stockSvg");
+        function onPointer(e) {
+          var rect = svg.getBoundingClientRect();
+          var px = e.clientX - rect.left;
+          var idx3 = Math.floor((px - padL) / band);
+          state.hoverIdx = Math.min(n - 1, Math.max(0, idx3));
+          updateReadout();
+        }
+        svg.addEventListener("pointermove", onPointer);
+        svg.addEventListener("pointerdown", onPointer);
+        svg.addEventListener("pointerleave", function () {
+          state.hoverIdx = null;
+          updateReadout();
+        });
+      }
+
+      // --------------------------------------------------------- swipe back
+      // Detail page: swipe left anywhere except the chart/buttons, or from
+      // the left screen edge swipe right (iOS habit), to return to the
+      // list at its original scroll position. Page follows the finger and
+      // springs back if the swipe falls short.
+      (function setupSwipeBack() {
+        var detailEl = document.getElementById("detail");
+        var gesture = null;
+        var dragX = null;
+        function excluded(target) {
+          if (!target || !target.closest) return true;
+          if (target.closest("[data-no-swipe-back], button, a, input, select, textarea")) return true;
+          var el = target;
+          while (el && el !== document.body) {
+            if (el.scrollWidth > el.clientWidth + 4) {
+              var ox = getComputedStyle(el).overflowX;
+              if (ox === "auto" || ox === "scroll") return true;
+            }
+            el = el.parentElement;
+          }
+          return false;
+        }
+        function setDrag(v, animate) {
+          dragX = v;
+          detailEl.style.transition = animate ? "transform 180ms ease" : "none";
+          detailEl.style.transform = v == null ? "" : "translateX(" + v + "px)";
+          detailEl.style.boxShadow = v != null && v > 0 ? "-12px 0 24px rgba(0,0,0,0.45)" : "";
+        }
+        detailEl.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse" || gesture) return;
+          var mode = e.clientX <= 28 ? "edge" : excluded(e.target) ? null : "left";
+          if (!mode) return;
+          gesture = { id: e.pointerId, startX: e.clientX, startY: e.clientY, mode: mode, cancelled: false };
+        });
+        detailEl.addEventListener("pointermove", function (e) {
+          var g = gesture;
+          if (!g || g.id !== e.pointerId || g.cancelled) return;
+          var dx = e.clientX - g.startX;
+          var dy = e.clientY - g.startY;
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            g.cancelled = true;
+            setDrag(null, false);
+            return;
+          }
+          if (g.mode === "edge" && dx > 0) setDrag(Math.min(dx, 180), false);
+          else if (g.mode === "left" && dx < 0) setDrag(Math.max(dx * 0.7, -140), false);
+        });
+        function end(e, commit) {
+          var g = gesture;
+          if (!g || g.id !== e.pointerId) return;
+          gesture = null;
+          var dx = e.clientX - g.startX;
+          var dy = e.clientY - g.startY;
+          var horizontal = Math.abs(dx) > Math.abs(dy) * 1.4;
+          if (commit && !g.cancelled && horizontal &&
+              ((g.mode === "edge" && dx >= 64) || (g.mode === "left" && dx <= -80))) {
+            setDrag(null, false);
+            goBack();
+          } else if (dragX != null && dragX !== 0) {
+            setDrag(0, true);
+          } else {
+            setDrag(null, false);
+          }
+        }
+        detailEl.addEventListener("pointerup", function (e) { end(e, true); });
+        detailEl.addEventListener("pointercancel", function (e) { end(e, false); });
+        detailEl.addEventListener("transitionend", function () {
+          if (dragX === 0) setDrag(null, false);
+        });
+      })();
+
+      // --------------------------------------------------------------- init
+      document.getElementById("tabMain").addEventListener("click", function () {
+        state.tab = "main";
+        render();
+      });
+      document.getElementById("tabWatch").addEventListener("click", function () {
+        state.tab = "watch";
+        render();
+      });
+      window.addEventListener("popstate", function (e) {
+        if (state.selected && !(e.state && e.state.symbol)) closeDetail(true);
+        else if (e.state && e.state.symbol && e.state.symbol !== state.selected) {
+          openDetail(e.state.symbol, false);
+        }
+      });
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (!state.selected) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          var d = state.details[state.selected];
+          if (d) drawChart(d);
+        }, 150);
+      });
+
+      loadAll().then(function () {
+        // Deep link: #COHR opens that stock once data is in.
+        var hash = (location.hash || "").replace("#", "").toUpperCase();
+        var hashSymbol = Object.keys(state.details).filter(function (k) {
+          return k.toUpperCase() === hash;
+        })[0];
+        if (hashSymbol && !state.selected) openDetail(hashSymbol, false);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,292 @@
+{
+  "dataDate": "2026-12-18",
+  "updatedAtTaipei": "2026-12-19 08:05",
+  "marketLabel": "美股收盤",
+  "slotLabel": "美股收盤",
+  "hasEvents": true,
+  "missing": [],
+  "mainImportant": [
+    {
+      "symbol": "TSLA",
+      "name": "特斯拉",
+      "list": "main",
+      "event": "justAboveMa60",
+      "close": 393.33,
+      "changePct": 4.6,
+      "lineValue": 379.2407,
+      "distPct": 3.72,
+      "volRatio": 1.53,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "MU",
+      "name": "美光",
+      "list": "main",
+      "event": "justBreakdown",
+      "close": 806.37,
+      "changePct": -6.22,
+      "lineValue": 811.67,
+      "distPct": -0.65,
+      "volRatio": 1.4,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "MU",
+      "name": "美光",
+      "list": "main",
+      "event": "justBelowMa60",
+      "close": 806.37,
+      "changePct": -6.22,
+      "lineValue": 837.7393,
+      "distPct": -3.74,
+      "volRatio": 1.4,
+      "dataDate": "2026-12-18"
+    }
+  ],
+  "mainConfirm": [
+    {
+      "symbol": "NVTS",
+      "name": "納微半導體",
+      "list": "main",
+      "event": "confirmBreakout",
+      "close": 8.09,
+      "changePct": 5.61,
+      "lineValue": 7.07,
+      "distPct": 14.43,
+      "volRatio": 1.26,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "GOOG",
+      "name": "谷歌-C",
+      "list": "main",
+      "event": "confirmBreakout",
+      "close": 278.61,
+      "changePct": 1.21,
+      "lineValue": 262.82,
+      "distPct": 6.01,
+      "volRatio": 1.82,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "AAOI",
+      "name": "Applied Optoelectronics",
+      "list": "main",
+      "event": "confirmBreakout",
+      "close": 35.4,
+      "changePct": -4.94,
+      "lineValue": 33.95,
+      "distPct": 4.27,
+      "volRatio": 1.0,
+      "dataDate": "2026-12-18"
+    }
+  ],
+  "mainNear": [
+    {
+      "symbol": "VICR",
+      "name": "Vicor",
+      "list": "main",
+      "event": "nearUp",
+      "close": 145.01,
+      "changePct": -1.12,
+      "lineValue": 143.01,
+      "distPct": 1.4,
+      "volRatio": 1.25,
+      "dataDate": "2026-12-18"
+    }
+  ],
+  "watchImportant": [
+    {
+      "symbol": "ON",
+      "name": "安森美",
+      "list": "watch",
+      "event": "justAboveMa60",
+      "close": 71.8,
+      "changePct": 1.41,
+      "lineValue": 71.2947,
+      "distPct": 0.71,
+      "volRatio": 1.35,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "VST",
+      "name": "Vistra Energy",
+      "list": "watch",
+      "event": "justAboveMa60",
+      "close": 139.86,
+      "changePct": 3.22,
+      "lineValue": 137.202,
+      "distPct": 1.94,
+      "volRatio": 1.42,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "WDC",
+      "name": "西部數據",
+      "list": "watch",
+      "event": "justBreakdown",
+      "close": 365.1,
+      "changePct": -3.93,
+      "lineValue": 366.27,
+      "distPct": -0.32,
+      "volRatio": 1.43,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "STX",
+      "name": "希捷科技",
+      "list": "watch",
+      "event": "justBreakdown",
+      "close": 613.57,
+      "changePct": -2.73,
+      "lineValue": 604.37,
+      "distPct": 1.52,
+      "volRatio": 1.5,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "CRWD",
+      "name": "CrowdStrike",
+      "list": "watch",
+      "event": "justAboveMa60",
+      "close": 255.14,
+      "changePct": 5.82,
+      "lineValue": 243.7718,
+      "distPct": 4.66,
+      "volRatio": 2.12,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "LLY",
+      "name": "禮來",
+      "list": "watch",
+      "event": "justBelowMa60",
+      "close": 1315.0,
+      "changePct": -0.75,
+      "lineValue": 1320.0197,
+      "distPct": -0.38,
+      "volRatio": 1.63,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "SQM",
+      "name": "智利礦業化工",
+      "list": "watch",
+      "event": "justBreakdown",
+      "close": 48.19,
+      "changePct": -1.65,
+      "lineValue": 48.5,
+      "distPct": -0.64,
+      "volRatio": 1.79,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "RKLB",
+      "name": "Rocket Lab",
+      "list": "watch",
+      "event": "justAboveMa60",
+      "close": 59.93,
+      "changePct": 5.6,
+      "lineValue": 58.4395,
+      "distPct": 2.55,
+      "volRatio": 0.99,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "ARQQ",
+      "name": "Arqit Quantum",
+      "list": "watch",
+      "event": "justAboveMa60",
+      "close": 21.18,
+      "changePct": 25.55,
+      "lineValue": 17.0987,
+      "distPct": 23.87,
+      "volRatio": 2.32,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "JOBY",
+      "name": "Joby Aviation",
+      "list": "watch",
+      "event": "justBreakout",
+      "close": 3.78,
+      "changePct": 12.5,
+      "lineValue": 3.52,
+      "distPct": 7.39,
+      "volRatio": 1.59,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "ACHR",
+      "name": "Archer Aviation",
+      "list": "watch",
+      "event": "justBreakout",
+      "close": 2.97,
+      "changePct": 9.19,
+      "lineValue": 2.76,
+      "distPct": 7.61,
+      "volRatio": 1.27,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "KTOS",
+      "name": "克瑞拓斯安全防衛",
+      "list": "watch",
+      "event": "justBreakout",
+      "close": 33.49,
+      "changePct": 2.76,
+      "lineValue": 32.81,
+      "distPct": 2.07,
+      "volRatio": 1.64,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "WRD",
+      "name": "文遠知行",
+      "list": "watch",
+      "event": "justBreakout",
+      "close": 3.08,
+      "changePct": 7.32,
+      "lineValue": 2.95,
+      "distPct": 4.41,
+      "volRatio": 1.73,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "CHWY",
+      "name": "Chewy",
+      "list": "watch",
+      "event": "justBreakout",
+      "close": 26.31,
+      "changePct": 2.41,
+      "lineValue": 26.145,
+      "distPct": 0.63,
+      "volRatio": 1.19,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "KEP",
+      "name": "韓國電力",
+      "list": "watch",
+      "event": "justBreakdown",
+      "close": 9.75,
+      "changePct": -6.07,
+      "lineValue": 10.17,
+      "distPct": -4.13,
+      "volRatio": 1.4,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": ".VIX",
+      "name": "恐慌指數",
+      "list": "watch",
+      "event": "justBelowMa60",
+      "close": 17.39,
+      "changePct": -14.67,
+      "lineValue": 20.386,
+      "distPct": -14.7,
+      "volRatio": null,
+      "dataDate": "2026-12-18"
+    }
+  ]
+}
