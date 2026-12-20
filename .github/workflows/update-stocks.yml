@@ -1,6 +1,13 @@
 name: Update US Stock Trendlines
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'config/**'
+      - 'data/snapshot.json'
+      - '.github/workflows/update-stocks.yml'
   schedule:
     # 台北時間 週二至週六 08:05（美股收盤後重抓重算）
     - cron: '5 0 * * 2-6'
@@ -35,14 +42,19 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: update-stocks
+  group: update-and-deploy-stocks
   cancel-in-progress: false
 
 jobs:
   update:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.gate.outputs.should_run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -92,3 +104,36 @@ jobs:
           git commit -m "chore(data): update US stock snapshot (${{ steps.gate.outputs.slot }})"
           git pull --rebase origin main
           git push origin main
+
+  deploy:
+    needs: [update]
+    if: ${{ always() && (github.event_name == 'push' || (needs.update.result == 'success' && needs.update.outputs.updated == 'true')) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Prepare static site files
+        run: |
+          mkdir -p _site/config _site/data
+          cp index.html _site/
+          cp config/stocks.json _site/config/
+          cp data/snapshot.json _site/data/
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
