@@ -74,6 +74,10 @@ jobs:
             python3 scripts/update_data.py --check-schedule --cron "${{ github.event.schedule }}"
           fi
 
+      - name: Install yfinance
+        if: steps.gate.outputs.should_run == 'true'
+        run: python3 -m pip install --quiet --upgrade yfinance
+
       - name: Fetch Yahoo Finance 6mo daily bars & evaluate events
         if: steps.gate.outputs.should_run == 'true'
         env:

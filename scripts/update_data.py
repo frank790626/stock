@@ -217,6 +217,123 @@ def detect_market_mode(slot: str, metas: list[dict[str, Any]], now_utc: datetime
     return "close", "美股收盤"
 
 
+def _df_to_bars(df: Any) -> list[dict[str, Any]]:
+    """Convert a yfinance OHLCV DataFrame for one symbol into deduplicated bars."""
+    from trendline import dedupe_bars, js_round
+
+    if df is None or getattr(df, "empty", True):
+        return []
+
+    raw_bars: list[dict[str, Any]] = []
+    for idx, row in df.iterrows():
+        try:
+            o = row["Open"]
+            h = row["High"]
+            l = row["Low"]
+            c = row["Close"]
+            v = row["Volume"]
+        except Exception:
+            continue
+        # Skip NaN rows
+        if any(x != x or x is None for x in (o, h, l, c)):
+            continue
+        vol = 0 if (v != v or v is None) else int(round(float(v)))
+
+        if hasattr(idx, "tzinfo") and idx.tzinfo is not None:
+            d_str = idx.astimezone(NY_TZ).strftime("%Y-%m-%d")
+        else:
+            d_str = str(idx)[:10]
+
+        raw_bars.append(
+            {
+                "date": d_str,
+                "o": js_round(float(o), 4),
+                "h": js_round(float(h), 4),
+                "l": js_round(float(l), 4),
+                "c": js_round(float(c), 4),
+                "v": vol,
+            }
+        )
+    return dedupe_bars(raw_bars)
+
+
+def fetch_all_yfinance(items: list[dict[str, str]], yahoo_map: dict[str, str]) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
+    """Batch-fetch 6mo daily bars via yfinance (uses curl_cffi browser impersonation)."""
+    import yfinance as yf  # type: ignore
+
+    sym_to_yahoo = {item["symbol"]: yahoo_map.get(item["symbol"], item["symbol"]) for item in items}
+    yahoo_to_syms: dict[str, list[str]] = {}
+    for sym, ysym in sym_to_yahoo.items():
+        yahoo_to_syms.setdefault(ysym, []).append(sym)
+
+    unique_yahoo = list(yahoo_to_syms.keys())
+    fetched: dict[str, list[dict[str, Any]]] = {}
+    chunk_size = 25
+
+    for start in range(0, len(unique_yahoo), chunk_size):
+        chunk = unique_yahoo[start : start + chunk_size]
+        if start > 0:
+            time.sleep(1.2)
+        try:
+            data = yf.download(
+                tickers=chunk,
+                period="6mo",
+                interval="1d",
+                group_by="ticker",
+                auto_adjust=False,
+                actions=False,
+                progress=False,
+                threads=4,
+                timeout=20,
+            )
+        except Exception as exc:
+            print(f"[WARN] yfinance chunk {start}:{start+len(chunk)} failed: {exc}", file=sys.stderr)
+            continue
+
+        if data is None or getattr(data, "empty", True):
+            continue
+
+        if len(chunk) == 1:
+            ysym = chunk[0]
+            bars = _df_to_bars(data)
+            if len(bars) >= 10:
+                for sym in yahoo_to_syms[ysym]:
+                    fetched[sym] = bars
+        else:
+            top_cols = set(data.columns.get_level_values(0)) if hasattr(data.columns, "get_level_values") else set()
+            for ysym in chunk:
+                if ysym not in top_cols:
+                    continue
+                try:
+                    sub = data[ysym]
+                except Exception:
+                    continue
+                bars = _df_to_bars(sub)
+                if len(bars) >= 10:
+                    for sym in yahoo_to_syms[ysym]:
+                        fetched[sym] = bars
+
+    # Retry missing symbols individually once with gentle pacing
+    missing: list[str] = []
+    for item in items:
+        sym = item["symbol"]
+        if sym in fetched:
+            continue
+        ysym = sym_to_yahoo[sym]
+        time.sleep(0.4)
+        try:
+            hist = yf.Ticker(ysym).history(period="6mo", interval="1d", auto_adjust=False, actions=False)
+            bars = _df_to_bars(hist)
+            if len(bars) >= 10:
+                fetched[sym] = bars
+                continue
+        except Exception as exc:
+            print(f"[WARN] yfinance retry {sym} ({ysym}) failed: {exc}", file=sys.stderr)
+        missing.append(sym)
+
+    return fetched, missing
+
+
 def fetch_all_bars(config: dict[str, Any], slot: str, max_workers: int = 6) -> dict[str, Any]:
     existing: dict[str, Any] = {}
     if SNAPSHOT_PATH.exists():
@@ -232,26 +349,47 @@ def fetch_all_bars(config: dict[str, Any], slot: str, max_workers: int = 6) -> d
     missing: list[str] = []
     live_count = 0
 
-    def _job(item: dict[str, str]) -> tuple[str, list[dict[str, Any]] | None, dict[str, Any] | None, str | None]:
-        sym = item["symbol"]
-        try:
-            bars, meta = fetch_symbol(sym, yahoo_map)
-            return sym, bars, meta, None
-        except Exception as exc:
-            return sym, None, None, str(exc)
+    used_yfinance = False
+    try:
+        import yfinance  # noqa: F401
+        used_yfinance = True
+    except ImportError:
+        used_yfinance = False
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-        for sym, bars, meta, err in pool.map(_job, items):
+    if used_yfinance:
+        print("Using yfinance batch fetcher...")
+        fetched_map, missing = fetch_all_yfinance(items, yahoo_map)
+        for item in items:
+            sym = item["symbol"]
+            bars = fetched_map.get(sym)
             if bars is not None:
                 bars_out[sym] = [[b["date"], b["o"], b["h"], b["l"], b["c"], b["v"]] for b in bars]
-                if meta:
-                    metas.append(meta)
                 live_count += 1
-            else:
-                print(f"[WARN] {err}", file=sys.stderr)
-                missing.append(sym)
-                if sym in existing_bars:
-                    bars_out[sym] = existing_bars[sym]
+            elif sym in existing_bars:
+                bars_out[sym] = existing_bars[sym]
+    else:
+        print("yfinance not installed; falling back to urllib fetcher...")
+
+        def _job(item: dict[str, str]) -> tuple[str, list[dict[str, Any]] | None, dict[str, Any] | None, str | None]:
+            sym = item["symbol"]
+            try:
+                bars, meta = fetch_symbol(sym, yahoo_map)
+                return sym, bars, meta, None
+            except Exception as exc:
+                return sym, None, None, str(exc)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for sym, bars, meta, err in pool.map(_job, items):
+                if bars is not None:
+                    bars_out[sym] = [[b["date"], b["o"], b["h"], b["l"], b["c"], b["v"]] for b in bars]
+                    if meta:
+                        metas.append(meta)
+                    live_count += 1
+                else:
+                    print(f"[WARN] {err}", file=sys.stderr)
+                    missing.append(sym)
+                    if sym in existing_bars:
+                        bars_out[sym] = existing_bars[sym]
 
     total = len(items)
     if live_count < total * 0.5:

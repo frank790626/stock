@@ -85,6 +85,53 @@
         padding: .4rem 1rem; font-size: .875rem; font-weight: 500;
       }
       .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+      .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+      .btn-icon {
+        position: relative; padding: .4rem .65rem; min-width: 2.25rem;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .token-dot {
+        position: absolute; top: 5px; right: 5px; width: 6px; height: 6px;
+        border-radius: 50%; background: var(--down);
+      }
+      .live-banner {
+        margin: 0 0 .75rem; border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: .6rem .85rem;
+        font-size: .8125rem; color: var(--text); display: flex;
+        flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+      }
+      .live-banner.ok { border-color: var(--down); }
+      .live-banner.err { border-color: var(--accent); color: #ffb4ba; }
+      .live-banner a { color: var(--line-up); text-decoration: none; font-size: .75rem; }
+      .live-banner a:hover { text-decoration: underline; }
+      .modal-backdrop {
+        position: fixed; inset: 0; z-index: 60;
+        background: rgba(5, 8, 13, .76); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center; padding: 1rem;
+      }
+      .modal {
+        width: 100%; max-width: 28rem; border: 1px solid var(--border);
+        border-radius: 16px; background: var(--surface); color: var(--text);
+        padding: 1.15rem 1.25rem; box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+      }
+      .modal h2 { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 600; }
+      .modal p, .modal li { font-size: .8125rem; color: var(--dim); line-height: 1.65; margin: 0; }
+      .modal ol { margin: .5rem 0 .85rem; padding-left: 1.2rem; }
+      .modal code {
+        background: var(--surface-2); color: var(--text); padding: .08rem .35rem;
+        border-radius: 5px; font-size: .75rem;
+      }
+      .modal input[type="password"] {
+        width: 100%; border: 1px solid var(--border); border-radius: 10px;
+        background: var(--bg); color: var(--text); padding: .55rem .8rem;
+        font-size: .875rem; outline: none; margin-bottom: .5rem;
+      }
+      .modal input[type="password"]:focus { border-color: var(--line-up); }
+      .modal .errtext { color: var(--up); font-size: .75rem; margin-bottom: .6rem; }
+      .modal-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: .75rem; }
+      .modal-links { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; font-size: .8125rem; }
+      .modal-links a { color: var(--line-up); text-decoration: none; }
+      .modal-links a:hover { text-decoration: underline; }
       .searchrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: .75rem; }
       .searchrow input {
         width: 11rem; border: 1px solid var(--border); border-radius: 999px;
@@ -236,6 +283,28 @@
         </p>
       </footer>
     </main>
+    <div id="tokenModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+      <div class="modal">
+        <h2 id="tokenModalTitle">設定「立即抓最新資料」</h2>
+        <p>為了讓網頁直接觸發 GitHub Actions 向 Yahoo Finance 抓最新 149 檔資料並更新網頁，請貼上你的 GitHub Fine-grained Token（僅儲存在本機瀏覽器，不會上傳）：</p>
+        <ol>
+          <li>開啟 GitHub Token 建立頁面（下方連結）。</li>
+          <li>Repository access 選 <code>Only select repositories</code> → 選 <code>frank790626/stock</code>。</li>
+          <li>Repository permissions 只需把 <code>Actions</code> 設為 <code>Read and write</code> → 產生並貼到下方。</li>
+        </ol>
+        <div class="modal-links">
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">↗ 前往建立 GitHub Token</a>
+          <a href="https://github.com/frank790626/stock/actions/workflows/update-stocks.yml" target="_blank" rel="noopener noreferrer">↗ 或直接到 GitHub 手動點 Run workflow</a>
+        </div>
+        <input type="password" id="tokenInput" placeholder="貼上 github_pat_..." autocomplete="off" spellcheck="false" />
+        <div id="tokenError" class="errtext" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="tokenClearBtn" hidden>清除已存 Token</button>
+          <button type="button" class="btn" id="tokenCancelBtn">取消</button>
+          <button type="button" class="btn btn-primary" id="tokenSaveBtn">儲存並立即抓取</button>
+        </div>
+      </div>
+    </div>
     <script>
       "use strict";
 
@@ -263,6 +332,13 @@
           marketLabel: "美股收盤",
           slotLabel: "",
           source: "Yahoo Finance",
+        },
+        liveJob: {
+          running: false,
+          phase: "", // "", "running", "ok", "err"
+          message: "",
+          runUrl: "",
+          pct: 0,
         },
         listScrollY: 0,
         hoverIdx: null,
@@ -835,6 +911,8 @@
                 : "";
 
         var html = "";
+        var hasToken = !!getSavedToken();
+        var liveBusy = state.liveJob.running;
         html += '<div class="head"><div><h1>' +
           (tab === "watch" ? "觀察清單趨勢線" : "經常性持股趨勢線") +
           (isIntraday ? '<span class="mode-pill">盤中現價</span>' : "") + "</h1>" +
@@ -842,12 +920,27 @@
             ? "資料日期 " + esc(dataDate) + "（" + esc(meta.marketLabel || "美股收盤") + "）・來源 " + esc(meta.source || "Yahoo Finance")
             : "來源 Yahoo Finance") + "</div>" +
           '<div class="status">' + esc(statusText) + "</div></div>" +
+          '<div class="head-actions">' +
+          '<button type="button" class="btn btn-primary" id="liveFetchBtn"' +
+          (liveBusy ? " disabled" : "") + ">" +
+          (liveBusy ? "抓取最新中…" : "立即抓最新資料") + "</button>" +
           '<button type="button" class="btn" id="refreshBtn"' +
           (state.loading ? " disabled" : "") + ">" +
-          (state.loading ? "更新中…" : "重新整理") + "</button></div>";
+          (state.loading ? "讀取中…" : "重新讀取") + "</button>" +
+          '<button type="button" class="btn btn-icon" id="tokenSettingsBtn" title="設定立即抓取 GitHub Token" aria-label="設定立即抓取 GitHub Token">⚙' +
+          (hasToken ? '<span class="token-dot" aria-hidden="true"></span>' : "") + "</button>" +
+          "</div></div>";
 
-        if (state.loading) {
-          html += '<div class="progress" aria-hidden="true"><div style="width:65%"></div></div>';
+        if (state.loading || liveBusy) {
+          var barPct = liveBusy ? Math.max(10, state.liveJob.pct || 20) : 65;
+          html += '<div class="progress" aria-hidden="true"><div style="width:' + barPct + '%"></div></div>';
+        }
+        if (state.liveJob.message) {
+          html += '<div class="live-banner ' + esc(state.liveJob.phase) + '"><span>' +
+            esc(state.liveJob.message) + "</span>" +
+            (state.liveJob.runUrl
+              ? '<a href="' + esc(state.liveJob.runUrl) + '" target="_blank" rel="noopener noreferrer">查看執行紀錄 ↗</a>'
+              : "") + "</div>";
         }
 
         html += '<div class="searchrow"><input type="search" id="searchInput" ' +
@@ -879,7 +972,7 @@
           html += '<p class="empty">載入中…正在讀取最新日K快照</p>';
         } else if (!allRows.length) {
           html += '<div class="empty"><p>' + esc(state.error || "抓不到資料，請確認網路後重試。") + '</p>' +
-            '<button type="button" class="btn btn-primary" id="retryBtn">重新整理</button></div>';
+            '<button type="button" class="btn btn-primary" id="retryBtn">重新讀取</button></div>';
         } else if (!rows.length) {
           html += '<p class="empty">沒有符合「' + esc(state.query[tab]) + '」的股票。</p>';
         } else {
@@ -942,7 +1035,236 @@
         bindList();
       }
 
+      // --------------------------------------------- instant live fetch (GH)
+      var GH_OWNER = "frank790626";
+      var GH_REPO = "stock";
+      var GH_WORKFLOW = "update-stocks.yml";
+      var TOKEN_STORAGE_KEY = "stock_gh_actions_pat";
+      var livePollTimer = null;
+
+      function getSavedToken() {
+        try { return (localStorage.getItem(TOKEN_STORAGE_KEY) || "").trim(); } catch (e) { return ""; }
+      }
+      function saveToken(tok) {
+        try {
+          if (tok) localStorage.setItem(TOKEN_STORAGE_KEY, tok);
+          else localStorage.removeItem(TOKEN_STORAGE_KEY);
+        } catch (e) {}
+      }
+      function openTokenModal(errMsg) {
+        var modal = document.getElementById("tokenModal");
+        var input = document.getElementById("tokenInput");
+        var errEl = document.getElementById("tokenError");
+        var clearBtn = document.getElementById("tokenClearBtn");
+        var existing = getSavedToken();
+        if (input) input.value = existing;
+        if (clearBtn) clearBtn.hidden = !existing;
+        if (errEl) {
+          errEl.textContent = errMsg || "";
+          errEl.hidden = !errMsg;
+        }
+        if (modal) modal.hidden = false;
+        if (input) setTimeout(function () { input.focus(); }, 30);
+      }
+      function closeTokenModal() {
+        var modal = document.getElementById("tokenModal");
+        if (modal) modal.hidden = true;
+      }
+      function ghHeaders(token) {
+        return {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer " + token,
+          "X-GitHub-Api-Version": "2022-11-28",
+        };
+      }
+      function triggerLiveFetch() {
+        var token = getSavedToken();
+        if (!token) {
+          openTokenModal("");
+          return;
+        }
+        if (state.liveJob.running) return;
+        if (livePollTimer) { clearTimeout(livePollTimer); livePollTimer = null; }
+
+        var triggeredAtMs = Date.now();
+        var prevUpdatedAt = state.snapshotMeta.updatedAtTaipei || "";
+        state.liveJob = {
+          running: true,
+          phase: "running",
+          message: "正在通知 GitHub Actions 抓取最新 149 檔 Yahoo Finance 資料…",
+          runUrl: "https://github.com/" + GH_OWNER + "/" + GH_REPO + "/actions/workflows/" + GH_WORKFLOW,
+          pct: 15,
+        };
+        render();
+
+        var dispatchUrl = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO +
+          "/actions/workflows/" + GH_WORKFLOW + "/dispatches";
+
+        fetch(dispatchUrl, {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(token)),
+          body: JSON.stringify({ ref: "main", inputs: { slot: "manual", notify: false } }),
+        }).then(function (res) {
+          if (res.status === 204) {
+            state.liveJob.message = "已送出抓取請求，等待雲端抓取與部署（約 1 分鐘）…";
+            state.liveJob.pct = 25;
+            render();
+            pollLiveRun(token, triggeredAtMs, prevUpdatedAt, 0);
+            return;
+          }
+          if (res.status === 401 || res.status === 403) {
+            state.liveJob = { running: false, phase: "", message: "", runUrl: "", pct: 0 };
+            render();
+            openTokenModal("Token 無效或權限不足（請確認此 Token 對 frank790626/stock 有 Actions: Read and write 權限）。");
+            return;
+          }
+          return res.text().then(function (t) {
+            throw new Error("觸發失敗（HTTP " + res.status + "）：" + t.slice(0, 120));
+          });
+        }).catch(function (err) {
+          state.liveJob = {
+            running: false,
+            phase: "err",
+            message: err && err.message ? err.message : "無法連線 GitHub API，請稍後重試。",
+            runUrl: "https://github.com/" + GH_OWNER + "/" + GH_REPO + "/actions/workflows/" + GH_WORKFLOW,
+            pct: 0,
+          };
+          render();
+        });
+      }
+
+      function pollLiveRun(token, triggeredAtMs, prevUpdatedAt, attempt) {
+        var elapsed = Math.round((Date.now() - triggeredAtMs) / 1000);
+        if (elapsed > 240) {
+          state.liveJob = {
+            running: false,
+            phase: "err",
+            message: "等待逾時，請按「重新讀取」或點右側連結查看執行狀態。",
+            runUrl: state.liveJob.runUrl,
+            pct: 0,
+          };
+          render();
+          return;
+        }
+        var runsUrl = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO +
+          "/actions/workflows/" + GH_WORKFLOW + "/runs?event=workflow_dispatch&per_page=3";
+        fetch(runsUrl, { headers: ghHeaders(token), cache: "no-store" })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            var runs = (data && data.workflow_runs) || [];
+            var run = null;
+            for (var i = 0; i < runs.length; i++) {
+              var createdMs = Date.parse(runs[i].created_at);
+              if (!isNaN(createdMs) && createdMs >= triggeredAtMs - 15000) {
+                run = runs[i];
+                break;
+              }
+            }
+            if (run) {
+              state.liveJob.runUrl = run.html_url || state.liveJob.runUrl;
+              if (run.status === "completed") {
+                if (run.conclusion === "success") {
+                  state.liveJob.message = "抓取與部署完成，正在載入最新報價…";
+                  state.liveJob.pct = 92;
+                  render();
+                  setTimeout(function () {
+                    loadAll().then(function () {
+                      var updatedNow = state.snapshotMeta.updatedAtTaipei || "";
+                      if (updatedNow && updatedNow === prevUpdatedAt) {
+                        // GitHub Pages CDN may take a few extra seconds to refresh
+                        setTimeout(function () {
+                          loadAll().then(function () {
+                            state.liveJob = {
+                              running: false,
+                              phase: "ok",
+                              message: "已更新至最新資料（" + (state.snapshotMeta.updatedAtTaipei || "台北時間") + "）。",
+                              runUrl: run.html_url || "",
+                              pct: 100,
+                            };
+                            render();
+                          });
+                        }, 5000);
+                      } else {
+                        state.liveJob = {
+                          running: false,
+                          phase: "ok",
+                          message: "已更新至最新資料（" + (updatedNow || "台北時間") + "）。",
+                          runUrl: run.html_url || "",
+                          pct: 100,
+                        };
+                        render();
+                      }
+                    });
+                  }, 3000);
+                } else {
+                  state.liveJob = {
+                    running: false,
+                    phase: "err",
+                    message: "更新執行失敗（" + (run.conclusion || "error") + "），請點右側連結查看紀錄。",
+                    runUrl: run.html_url || state.liveJob.runUrl,
+                    pct: 0,
+                  };
+                  render();
+                }
+                return;
+              }
+              state.liveJob.message = (run.status === "queued"
+                ? "雲端排隊啟動中"
+                : "正在從 Yahoo Finance 抓取並部署最新網頁") + "…（已過 " + elapsed + " 秒）";
+              state.liveJob.pct = Math.min(85, 30 + Math.round(elapsed * 0.7));
+              render();
+            } else {
+              state.liveJob.message = "等待 GitHub Actions 建立任務…（已過 " + elapsed + " 秒）";
+              state.liveJob.pct = Math.min(35, 20 + attempt * 3);
+              render();
+            }
+            livePollTimer = setTimeout(function () {
+              pollLiveRun(token, triggeredAtMs, prevUpdatedAt, attempt + 1);
+            }, 5000);
+          })
+          .catch(function () {
+            livePollTimer = setTimeout(function () {
+              pollLiveRun(token, triggeredAtMs, prevUpdatedAt, attempt + 1);
+            }, 6000);
+          });
+      }
+
+      (function bindTokenModal() {
+        var modal = document.getElementById("tokenModal");
+        var input = document.getElementById("tokenInput");
+        var errEl = document.getElementById("tokenError");
+        var cancelBtn = document.getElementById("tokenCancelBtn");
+        var saveBtn = document.getElementById("tokenSaveBtn");
+        var clearBtn = document.getElementById("tokenClearBtn");
+        if (!modal) return;
+        cancelBtn.addEventListener("click", closeTokenModal);
+        modal.addEventListener("click", function (ev) {
+          if (ev.target === modal) closeTokenModal();
+        });
+        clearBtn.addEventListener("click", function () {
+          saveToken("");
+          closeTokenModal();
+          render();
+        });
+        saveBtn.addEventListener("click", function () {
+          var v = (input.value || "").trim();
+          if (!v) {
+            errEl.textContent = "請貼上 GitHub Personal Access Token。";
+            errEl.hidden = false;
+            return;
+          }
+          saveToken(v);
+          closeTokenModal();
+          render();
+          triggerLiveFetch();
+        });
+      })();
+
       function bindList() {
+        var liveFetchBtn = document.getElementById("liveFetchBtn");
+        if (liveFetchBtn) liveFetchBtn.addEventListener("click", triggerLiveFetch);
+        var tokenSettingsBtn = document.getElementById("tokenSettingsBtn");
+        if (tokenSettingsBtn) tokenSettingsBtn.addEventListener("click", function () { openTokenModal(""); });
         var refreshBtn = document.getElementById("refreshBtn");
         if (refreshBtn) refreshBtn.addEventListener("click", function () { loadAll(); });
         var retryBtn = document.getElementById("retryBtn");
