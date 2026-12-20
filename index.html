@@ -475,12 +475,50 @@
         }
         return Object.keys(byDate).sort().map(function (d) { return byDate[d]; });
       }
-      function fetchJson(path) {
-        var sep = path.indexOf("?") >= 0 ? "&" : "?";
-        var url = path + sep + "t=" + Date.now();
-        return fetch(url, { cache: "no-store" }).then(function (res) {
-          if (!res.ok) throw new Error("無法載入 " + path + "（HTTP " + res.status + "）");
+      function fetchJson(url, bust) {
+        var target = url;
+        if (bust) {
+          var sep = url.indexOf("?") >= 0 ? "&" : "?";
+          target = url + sep + "t=" + Date.now();
+        }
+        return fetch(target, { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("無法載入 " + url + "（HTTP " + res.status + "）");
           return res.json();
+        });
+      }
+      function isLocalPreview() {
+        if (typeof location === "undefined") return true;
+        return location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1" ||
+          location.protocol === "file:";
+      }
+      function readLocalToken() {
+        try {
+          return (typeof localStorage !== "undefined" && localStorage.getItem("stock_gh_actions_pat") || "").trim();
+        } catch (e) { return ""; }
+      }
+      function resolveDataBase() {
+        if (isLocalPreview()) return Promise.resolve({ base: ".", bust: true });
+        var headers = {
+          "Accept": "application/vnd.github.sha",
+          "X-GitHub-Api-Version": "2022-11-28",
+        };
+        var tok = readLocalToken();
+        if (tok) headers["Authorization"] = "Bearer " + tok;
+        return fetch("https://api.github.com/repos/frank790626/stock/commits/main", {
+          headers: headers,
+          cache: "no-store",
+        }).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        }).then(function (sha) {
+          sha = (sha || "").trim();
+          if (/^[0-9a-f]{40}$/i.test(sha)) {
+            return { base: "https://raw.githubusercontent.com/frank790626/stock/" + sha, bust: false };
+          }
+          throw new Error("invalid sha");
+        }).catch(function () {
+          return { base: "https://raw.githubusercontent.com/frank790626/stock/main", bust: true };
         });
       }
       function updateFooter() {
@@ -490,7 +528,7 @@
         el.textContent =
           "資料來源 " + (m.source || "Yahoo Finance") +
           "（日K，range=6mo，主要持股 " + MAIN.length + " 檔＋觀察清單 " + WATCH.length +
-          " 檔；指數與期貨用 Yahoo 對照代號，如 .SPX=^GSPC、NQmain=NQ=F）。由 GitHub Actions 依美股交易日盤中與週二至週六 08:05（台北時間）自動更新" +
+          " 檔；指數與期貨用 Yahoo 對照代號，如 .SPX=^GSPC、NQmain=NQ=F）。由 GitHub Actions 依美股交易日盤中與週二至週六 08:05（台北時間）自動更新，網頁直接讀取最新快照免重新部署" +
           (m.updatedAtTaipei ? "，最後更新：" + m.updatedAtTaipei + "（台北時間）" : "") +
           "。本頁為判讀示意，非投資建議。";
       }
@@ -498,10 +536,18 @@
         state.loading = true;
         state.error = null;
         render();
-        return Promise.all([
-          fetchJson("./config/stocks.json"),
-          fetchJson("./data/snapshot.json"),
-        ]).then(function (pair) {
+        return resolveDataBase().then(function (src) {
+          return Promise.all([
+            fetchJson(src.base + "/config/stocks.json", src.bust),
+            fetchJson(src.base + "/data/snapshot.json", src.bust),
+          ]).catch(function (err) {
+            if (src.base === ".") throw err;
+            return Promise.all([
+              fetchJson("./config/stocks.json", true),
+              fetchJson("./data/snapshot.json", true),
+            ]);
+          });
+        }).then(function (pair) {
           var cfg = pair[0];
           var snap = pair[1];
           MAIN = cfg.main || [];
@@ -1106,7 +1152,7 @@
           body: JSON.stringify({ ref: "main", inputs: { slot: "manual", notify: false } }),
         }).then(function (res) {
           if (res.status === 204) {
-            state.liveJob.message = "已送出抓取請求，等待雲端抓取與部署（約 1 分鐘）…";
+            state.liveJob.message = "已送出抓取請求，抓完免部署直接顯示（約 25–30 秒）…";
             state.liveJob.pct = 25;
             render();
             pollLiveRun(token, triggeredAtMs, prevUpdatedAt, 0);
@@ -1164,38 +1210,20 @@
               state.liveJob.runUrl = run.html_url || state.liveJob.runUrl;
               if (run.status === "completed") {
                 if (run.conclusion === "success") {
-                  state.liveJob.message = "抓取與部署完成，正在載入最新報價…";
-                  state.liveJob.pct = 92;
+                  state.liveJob.message = "抓取完成，正在直接載入最新報價…";
+                  state.liveJob.pct = 95;
                   render();
-                  setTimeout(function () {
-                    loadAll().then(function () {
-                      var updatedNow = state.snapshotMeta.updatedAtTaipei || "";
-                      if (updatedNow && updatedNow === prevUpdatedAt) {
-                        // GitHub Pages CDN may take a few extra seconds to refresh
-                        setTimeout(function () {
-                          loadAll().then(function () {
-                            state.liveJob = {
-                              running: false,
-                              phase: "ok",
-                              message: "已更新至最新資料（" + (state.snapshotMeta.updatedAtTaipei || "台北時間") + "）。",
-                              runUrl: run.html_url || "",
-                              pct: 100,
-                            };
-                            render();
-                          });
-                        }, 5000);
-                      } else {
-                        state.liveJob = {
-                          running: false,
-                          phase: "ok",
-                          message: "已更新至最新資料（" + (updatedNow || "台北時間") + "）。",
-                          runUrl: run.html_url || "",
-                          pct: 100,
-                        };
-                        render();
-                      }
-                    });
-                  }, 3000);
+                  loadAll().then(function () {
+                    var updatedNow = state.snapshotMeta.updatedAtTaipei || "";
+                    state.liveJob = {
+                      running: false,
+                      phase: "ok",
+                      message: "已更新至最新資料（" + (updatedNow || "台北時間") + "，免部署直接載入）。",
+                      runUrl: run.html_url || "",
+                      pct: 100,
+                    };
+                    render();
+                  });
                 } else {
                   state.liveJob = {
                     running: false,
@@ -1210,8 +1238,8 @@
               }
               state.liveJob.message = (run.status === "queued"
                 ? "雲端排隊啟動中"
-                : "正在從 Yahoo Finance 抓取並部署最新網頁") + "…（已過 " + elapsed + " 秒）";
-              state.liveJob.pct = Math.min(85, 30 + Math.round(elapsed * 0.7));
+                : "正在從 Yahoo Finance 抓取最新 149 檔資料") + "…（已過 " + elapsed + " 秒）";
+              state.liveJob.pct = Math.min(88, 30 + Math.round(elapsed * 1.4));
               render();
             } else {
               state.liveJob.message = "等待 GitHub Actions 建立任務…（已過 " + elapsed + " 秒）";
@@ -1220,12 +1248,12 @@
             }
             livePollTimer = setTimeout(function () {
               pollLiveRun(token, triggeredAtMs, prevUpdatedAt, attempt + 1);
-            }, 5000);
+            }, 3000);
           })
           .catch(function () {
             livePollTimer = setTimeout(function () {
               pollLiveRun(token, triggeredAtMs, prevUpdatedAt, attempt + 1);
-            }, 6000);
+            }, 4000);
           });
       }
 
