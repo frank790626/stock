@@ -1,7 +1,7 @@
 {
   "market": "TW",
   "dataDate": "2026-12-18",
-  "updatedAtTaipei": "2026-12-20 09:12",
+  "updatedAtTaipei": "2026-12-20 09:19",
   "marketLabel": "台股收盤",
   "slotLabel": "台股收盤",
   "hasEvents": true,
@@ -836,6 +836,102 @@
       "distPct": 15.38,
       "volRatio": 2.42,
       "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "1727",
+      "name": "中華化",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 60.9,
+      "changePct": -0.98,
+      "lineValue": 59.8,
+      "distPct": 1.84,
+      "volRatio": 0.97,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "1773",
+      "name": "勝一",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 135.5,
+      "changePct": 1.12,
+      "lineValue": 130.5,
+      "distPct": 3.83,
+      "volRatio": 0.71,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "1717",
+      "name": "長興",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 48.3,
+      "changePct": -1.63,
+      "lineValue": 47.45,
+      "distPct": 1.79,
+      "volRatio": 0.94,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4770",
+      "name": "上品",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 245.0,
+      "changePct": 0.82,
+      "lineValue": 235.0,
+      "distPct": 4.26,
+      "volRatio": 1.02,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4722",
+      "name": "國精化",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 95.4,
+      "changePct": 1.17,
+      "lineValue": 91.2,
+      "distPct": 4.61,
+      "volRatio": 1.02,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4764",
+      "name": "雙鍵",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 77.2,
+      "changePct": -3.38,
+      "lineValue": 79.1,
+      "distPct": -2.4,
+      "volRatio": 1.09,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4772",
+      "name": "台特化",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 172.5,
+      "changePct": -0.86,
+      "lineValue": 164.5,
+      "distPct": 4.86,
+      "volRatio": 0.88,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4755",
+      "name": "三福化",
+      "category": "特用化學",
+      "event": "confirmBreakout",
+      "close": 104.5,
+      "changePct": 0.0,
+      "lineValue": 101.5,
+      "distPct": 2.96,
+      "volRatio": 1.14,
+      "dataDate": "2026-12-18"
     }
   ],
   "near": [
@@ -1401,6 +1497,78 @@
       "lineValue": 111.5,
       "distPct": 1.35,
       "volRatio": 0.94,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "1773",
+      "name": "勝一",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 135.5,
+      "changePct": 1.12,
+      "lineValue": 134.5,
+      "distPct": 0.74,
+      "volRatio": 0.71,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "1711",
+      "name": "永光",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 31.85,
+      "changePct": -1.24,
+      "lineValue": 31.4,
+      "distPct": 1.43,
+      "volRatio": 0.78,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4749",
+      "name": "新應材",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 596.0,
+      "changePct": -1.65,
+      "lineValue": 587.0,
+      "distPct": 1.53,
+      "volRatio": 0.84,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "5234",
+      "name": "達興材料",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 213.0,
+      "changePct": -0.23,
+      "lineValue": 213.0,
+      "distPct": 0.0,
+      "volRatio": 0.9,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4772",
+      "name": "台特化",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 172.5,
+      "changePct": -0.86,
+      "lineValue": 170.5,
+      "distPct": 1.17,
+      "volRatio": 0.88,
+      "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "4755",
+      "name": "三福化",
+      "category": "特用化學",
+      "event": "nearUp",
+      "close": 104.5,
+      "changePct": 0.0,
+      "lineValue": 104.5,
+      "distPct": 0.0,
+      "volRatio": 1.14,
       "dataDate": "2026-12-18"
     }
   ]
