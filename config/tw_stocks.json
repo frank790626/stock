@@ -675,6 +675,61 @@
       "symbol": "6449",
       "name": "鈺邦",
       "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "1727",
+      "name": "中華化",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "1773",
+      "name": "勝一",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "1711",
+      "name": "永光",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "1717",
+      "name": "長興",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4770",
+      "name": "上品",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4722",
+      "name": "國精化",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4764",
+      "name": "雙鍵",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4749",
+      "name": "新應材",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "5234",
+      "name": "達興材料",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4772",
+      "name": "台特化",
+      "primaryTab": "特用化學"
+    },
+    {
+      "symbol": "4755",
+      "name": "三福化",
+      "primaryTab": "特用化學"
     }
   ],
   "tabs": [
@@ -869,6 +924,23 @@
         "6691",
         "6196",
         "6903"
+      ]
+    },
+    {
+      "id": "tab_chem",
+      "label": "特用化學",
+      "symbols": [
+        "1727",
+        "1773",
+        "1711",
+        "1717",
+        "4770",
+        "4722",
+        "4764",
+        "4749",
+        "5234",
+        "4772",
+        "4755"
       ]
     },
     {
