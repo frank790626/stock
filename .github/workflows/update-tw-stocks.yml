@@ -1,0 +1,94 @@
+name: Update TW Stock Trendlines
+
+on:
+  schedule:
+    # 台北時間 週一至週五：
+    # 09:05 開盤後 5 分（01:05 UTC）
+    - cron: '5 1 * * 1-5'
+    # 10:30 盤中（02:30 UTC）
+    - cron: '30 2 * * 1-5'
+    # 12:00 盤中（04:00 UTC）
+    - cron: '0 4 * * 1-5'
+    # 13:45 台股收盤後重算（05:45 UTC）
+    - cron: '45 5 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: '更新時段標籤'
+        required: false
+        default: 'manual'
+        type: choice
+        options:
+          - manual
+          - close
+          - open5
+          - mid1
+          - mid2
+      notify:
+        description: '若有事件是否發送推播通知'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-tw-stocks
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check TW trading day schedule
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/update_tw_data.py --check-schedule --cron "${{ github.event.schedule }}"
+          fi
+
+      - name: Install yfinance
+        if: steps.gate.outputs.should_run == 'true'
+        run: python3 -m pip install --quiet --upgrade yfinance
+
+      - name: Fetch Taiwan stocks (.TW / .TWO) & evaluate events
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          NOTIFY_FLAG="--notify"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify }}" != "true" ]; then
+            NOTIFY_FLAG=""
+          fi
+          python3 scripts/update_tw_data.py --fetch --slot "${{ steps.gate.outputs.slot }}" $NOTIFY_FLAG
+
+      - name: Commit updated TW snapshot
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tw_snapshot.json data/tw_events.json data/tw_latest_report.md
+          if git diff --cached --quiet; then
+            echo "No TW data changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(tw-data): update TW stock snapshot (${{ steps.gate.outputs.slot }})"
+          git pull --rebase origin main
+          git push origin main

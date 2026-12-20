@@ -1,0 +1,926 @@
+{
+  "market": "TW",
+  "stocks": [
+    {
+      "symbol": "2330",
+      "name": "台積電",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3711",
+      "name": "日月光投控",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2308",
+      "name": "台達電",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3665",
+      "name": "貿聯-KY",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2454",
+      "name": "聯發科",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3653",
+      "name": "健策",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2383",
+      "name": "台光電",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "5274",
+      "name": "信驊",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3017",
+      "name": "奇鋐",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3533",
+      "name": "嘉澤",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "6805",
+      "name": "富世達",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2345",
+      "name": "智邦",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3131",
+      "name": "弘塑",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "6147",
+      "name": "頎邦",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2360",
+      "name": "致茂",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "6187",
+      "name": "萬潤",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3189",
+      "name": "景碩",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3037",
+      "name": "欣興",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "8046",
+      "name": "南電",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3443",
+      "name": "創意",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "8021",
+      "name": "尖點",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "6739",
+      "name": "竹陞科技",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2476",
+      "name": "鉅祥",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "6209",
+      "name": "今國光",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "3526",
+      "name": "凡甲",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "4551",
+      "name": "智伸科",
+      "primaryTab": "產業趨勢"
+    },
+    {
+      "symbol": "2449",
+      "name": "京元電子",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "3264",
+      "name": "欣銓",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "6257",
+      "name": "矽格",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "3265",
+      "name": "台星科",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "8028",
+      "name": "昇陽半導體",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "1560",
+      "name": "中砂",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "2303",
+      "name": "聯電",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "5347",
+      "name": "世界",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "6488",
+      "name": "環球晶",
+      "primaryTab": "半導體上游"
+    },
+    {
+      "symbol": "4958",
+      "name": "臻鼎-KY",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "3167",
+      "name": "大量",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "4577",
+      "name": "達航科技",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "7795",
+      "name": "長廣",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "2493",
+      "name": "揚博",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "2464",
+      "name": "盟立",
+      "primaryTab": "ABF BT"
+    },
+    {
+      "symbol": "3529",
+      "name": "力旺",
+      "primaryTab": "CPU IC設計"
+    },
+    {
+      "symbol": "3661",
+      "name": "世芯-KY",
+      "primaryTab": "CPU IC設計"
+    },
+    {
+      "symbol": "1802",
+      "name": "台玻",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "1815",
+      "name": "富喬",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "5340",
+      "name": "建榮",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "1303",
+      "name": "南亞",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "5475",
+      "name": "德宏",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "8358",
+      "name": "金居",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "6274",
+      "name": "台燿",
+      "primaryTab": "PCB上游"
+    },
+    {
+      "symbol": "3491",
+      "name": "昇達科",
+      "primaryTab": "低軌衛星"
+    },
+    {
+      "symbol": "2313",
+      "name": "華通",
+      "primaryTab": "低軌衛星"
+    },
+    {
+      "symbol": "6285",
+      "name": "啟碁",
+      "primaryTab": "低軌衛星"
+    },
+    {
+      "symbol": "7717",
+      "name": "萊德光電-KY",
+      "primaryTab": "低軌衛星"
+    },
+    {
+      "symbol": "3324",
+      "name": "雙鴻",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "8996",
+      "name": "高力",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "3211",
+      "name": "順達",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "6781",
+      "name": "AES-KY",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "4931",
+      "name": "新盛力",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "8103",
+      "name": "瀚荃",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "7788",
+      "name": "松川精密",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "3625",
+      "name": "西勝",
+      "primaryTab": "散熱HVDC"
+    },
+    {
+      "symbol": "7769",
+      "name": "鴻勁",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "7856",
+      "name": "漢測",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "2467",
+      "name": "志聖",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "6640",
+      "name": "均華",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "7751",
+      "name": "竑騰",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "7734",
+      "name": "印能科技",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "3563",
+      "name": "牧德",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "3030",
+      "name": "德律",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "8064",
+      "name": "東捷",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "5443",
+      "name": "均豪",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "3583",
+      "name": "辛耘",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "3093",
+      "name": "港建*",
+      "primaryTab": "半導體設備"
+    },
+    {
+      "symbol": "3008",
+      "name": "大立光",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6278",
+      "name": "台表科",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "2484",
+      "name": "希華",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "3042",
+      "name": "晶技",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "3081",
+      "name": "聯亞",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "3163",
+      "name": "波若威",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6442",
+      "name": "光聖",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "3105",
+      "name": "穩懋",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "2455",
+      "name": "全新",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6291",
+      "name": "沛亨",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6706",
+      "name": "惠特",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6451",
+      "name": "訊芯-KY",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "6789",
+      "name": "采鈺",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "4991",
+      "name": "環宇-KY",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "2489",
+      "name": "瑞軒",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "2402",
+      "name": "毅嘉",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "7744",
+      "name": "崴寶",
+      "primaryTab": "光通光纖"
+    },
+    {
+      "symbol": "2368",
+      "name": "金像電",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "3044",
+      "name": "健鼎",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "5498",
+      "name": "凱崴",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "2316",
+      "name": "楠梓電",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "6213",
+      "name": "聯茂",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "8039",
+      "name": "台虹",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "6664",
+      "name": "群翊",
+      "primaryTab": "PCB相關"
+    },
+    {
+      "symbol": "2404",
+      "name": "漢唐",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "5536",
+      "name": "聖暉*",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "7703",
+      "name": "銳澤",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "6139",
+      "name": "亞翔",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "6944",
+      "name": "兆聯實業",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "6691",
+      "name": "洋基工程",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "6196",
+      "name": "帆宣",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "6903",
+      "name": "巨漢",
+      "primaryTab": "半導體廠務"
+    },
+    {
+      "symbol": "3481",
+      "name": "群創",
+      "primaryTab": "TGV FOPLP"
+    },
+    {
+      "symbol": "2409",
+      "name": "友達",
+      "primaryTab": "TGV FOPLP"
+    },
+    {
+      "symbol": "6239",
+      "name": "力成",
+      "primaryTab": "TGV FOPLP"
+    },
+    {
+      "symbol": "3055",
+      "name": "蔚華科",
+      "primaryTab": "TGV FOPLP"
+    },
+    {
+      "symbol": "3663",
+      "name": "鑫科",
+      "primaryTab": "TGV FOPLP"
+    },
+    {
+      "symbol": "2481",
+      "name": "強茂",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "6435",
+      "name": "大中",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "8261",
+      "name": "富鼎",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "7712",
+      "name": "博盛半導體",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "6907",
+      "name": "雅特力-KY",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "5425",
+      "name": "台半",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "6719",
+      "name": "力智",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "3317",
+      "name": "尼克森",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "3675",
+      "name": "德微",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "4919",
+      "name": "新唐",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "6202",
+      "name": "盛群",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "6415",
+      "name": "矽力*-KY",
+      "primaryTab": "SIC Gan MOSE"
+    },
+    {
+      "symbol": "2472",
+      "name": "立隆電",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "6175",
+      "name": "立敦",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "4760",
+      "name": "勤凱",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "3026",
+      "name": "禾伸堂",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "2327",
+      "name": "國巨*",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "8043",
+      "name": "蜜望實",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "2492",
+      "name": "華新科",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "3090",
+      "name": "日電貿",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "2375",
+      "name": "凱美",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "2428",
+      "name": "興勤",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "3357",
+      "name": "臺慶科",
+      "primaryTab": "被動元件"
+    },
+    {
+      "symbol": "6449",
+      "name": "鈺邦",
+      "primaryTab": "被動元件"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "tab_1",
+      "label": "產業趨勢",
+      "symbols": [
+        "2330",
+        "3711",
+        "2308",
+        "3665",
+        "2454",
+        "3653",
+        "2383",
+        "5274",
+        "3017",
+        "3533",
+        "6805",
+        "2345",
+        "3131",
+        "6147",
+        "2360",
+        "6187",
+        "3189",
+        "3037",
+        "8046",
+        "3443",
+        "8021",
+        "6739",
+        "2476",
+        "6209",
+        "3526",
+        "4551"
+      ]
+    },
+    {
+      "id": "tab_2",
+      "label": "半導體上游",
+      "symbols": [
+        "2330",
+        "3711",
+        "2449",
+        "3264",
+        "6257",
+        "3265",
+        "8028",
+        "1560",
+        "2303",
+        "5347",
+        "6488"
+      ]
+    },
+    {
+      "id": "tab_3",
+      "label": "ABF BT",
+      "symbols": [
+        "3037",
+        "8046",
+        "3189",
+        "4958",
+        "3167",
+        "4577",
+        "7795",
+        "2493",
+        "2464"
+      ]
+    },
+    {
+      "id": "tab_4",
+      "label": "CPU IC設計",
+      "symbols": [
+        "2454",
+        "3443",
+        "3529",
+        "3661"
+      ]
+    },
+    {
+      "id": "tab_5",
+      "label": "PCB上游",
+      "symbols": [
+        "1802",
+        "1815",
+        "5340",
+        "1303",
+        "5475",
+        "2383",
+        "8358",
+        "6274"
+      ]
+    },
+    {
+      "id": "tab_6",
+      "label": "低軌衛星",
+      "symbols": [
+        "3491",
+        "2313",
+        "6285",
+        "7717"
+      ]
+    },
+    {
+      "id": "tab_7",
+      "label": "散熱HVDC",
+      "symbols": [
+        "2308",
+        "3665",
+        "3017",
+        "6805",
+        "3324",
+        "8996",
+        "3211",
+        "6781",
+        "4931",
+        "8103",
+        "7788",
+        "3625"
+      ]
+    },
+    {
+      "id": "tab_8",
+      "label": "半導體設備",
+      "symbols": [
+        "7769",
+        "7856",
+        "3131",
+        "6739",
+        "2467",
+        "6640",
+        "7751",
+        "7734",
+        "3563",
+        "3030",
+        "2360",
+        "8064",
+        "6187",
+        "5443",
+        "3583",
+        "3093"
+      ]
+    },
+    {
+      "id": "tab_9",
+      "label": "光通光纖",
+      "symbols": [
+        "3008",
+        "6147",
+        "6278",
+        "2484",
+        "3042",
+        "3081",
+        "3163",
+        "6442",
+        "3105",
+        "2455",
+        "6291",
+        "6706",
+        "6451",
+        "6789",
+        "4991",
+        "2489",
+        "2402",
+        "7744",
+        "6187"
+      ]
+    },
+    {
+      "id": "tab_10",
+      "label": "PCB相關",
+      "symbols": [
+        "2313",
+        "2368",
+        "8021",
+        "3044",
+        "5498",
+        "2316",
+        "6213",
+        "8039",
+        "7795",
+        "6664"
+      ]
+    },
+    {
+      "id": "tab_11",
+      "label": "半導體廠務",
+      "symbols": [
+        "2404",
+        "5536",
+        "7703",
+        "6139",
+        "6944",
+        "6691",
+        "6196",
+        "6903"
+      ]
+    },
+    {
+      "id": "tab_12",
+      "label": "TGV FOPLP",
+      "symbols": [
+        "3481",
+        "2409",
+        "6239",
+        "8064",
+        "3055",
+        "3711",
+        "3663"
+      ]
+    },
+    {
+      "id": "tab_13",
+      "label": "SIC Gan MOSE",
+      "symbols": [
+        "2481",
+        "6435",
+        "8261",
+        "7712",
+        "6907",
+        "5425",
+        "6719",
+        "3317",
+        "3675",
+        "4919",
+        "6202",
+        "6415"
+      ]
+    },
+    {
+      "id": "tab_14",
+      "label": "被動元件",
+      "symbols": [
+        "2472",
+        "6175",
+        "4760",
+        "3026",
+        "2327",
+        "8043",
+        "2492",
+        "3090",
+        "2375",
+        "2428",
+        "3357",
+        "6449"
+      ]
+    }
+  ],
+  "chartBars": 44,
+  "suffixOverrides": {}
+}
