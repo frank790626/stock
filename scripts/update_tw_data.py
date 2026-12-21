@@ -221,11 +221,11 @@ def fetch_twse_mis_overlay(
         return None
 
     patched = 0
-    # TWSE MIS enforces ~5s cooldown between requests; 75 tickers/chunk = only 2 requests for 146 stocks.
+    # TWSE MIS enforces ~5s cooldown between requests; 75 tickers/chunk = 2 requests for 146 stocks.
     chunk_size = 75
     for start in range(0, len(codes), chunk_size):
         if start > 0:
-            time.sleep(6.0)
+            time.sleep(5.0)
         chunk = codes[start : start + chunk_size]
         ex_list = [
             f"{'tse' if suffixes[c] == '.TW' else 'otc'}_{c}.tw"
@@ -237,15 +237,15 @@ def fetch_twse_mis_overlay(
         )
         req = urllib.request.Request(url, headers=base_headers)
         payload = None
-        for attempt in range(3):
+        for attempt in range(2):
             try:
-                with opener.open(req, timeout=20) as resp:
+                with opener.open(req, timeout=10) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 break
             except Exception as exc:
                 print(f"[INFO] TWSE MIS chunk {start} attempt {attempt+1} failed: {exc}", file=sys.stderr)
-                if attempt < 2:
-                    time.sleep(7.5 * (attempt + 1))
+                if attempt == 0:
+                    time.sleep(5.0)
         if not payload:
             continue
 
@@ -303,65 +303,61 @@ def fetch_yfinance_intraday_overlay(
     suffixes: dict[str, str],
     today_str: str,
 ) -> int:
-    """Fallback: aggregate today's 5m Yahoo bars for symbols not yet updated to today_str."""
+    """Fallback: fetch today's live regularMarketPrice/High/Low/Volume via Yahoo chart metadata."""
+    import concurrent.futures
+
     need = [
         sym for sym, bars in fetched.items()
         if sym in suffixes and (not bars or bars[-1]["date"] < today_str)
     ]
     if not need:
         return 0
-    patched = 0
-    chunk_size = 30
-    for start in range(0, len(need), chunk_size):
-        if start > 0:
-            time.sleep(0.8)
-        chunk_syms = need[start : start + chunk_size]
-        tickers = [f"{s}{suffixes[s]}" for s in chunk_syms]
+
+    def _fetch_one(sym: str) -> tuple[str, dict[str, Any] | None]:
+        t = f"{sym}{suffixes[sym]}"
         try:
-            data = yf.download(
-                tickers=tickers,
-                period="1d",
-                interval="5m",
-                group_by="ticker",
-                auto_adjust=False,
-                actions=False,
-                progress=False,
-                threads=4,
-                timeout=20,
-            )
-        except Exception as exc:
-            print(f"[INFO] yfinance 5m fallback chunk {start} failed: {exc}", file=sys.stderr)
-            continue
-        if data is None or getattr(data, "empty", True):
-            continue
-        top_cols = set(data.columns.get_level_values(0)) if hasattr(data.columns, "get_level_values") else set()
-        for sym, t in zip(chunk_syms, tickers):
-            sub = data if len(tickers) == 1 else (data[t] if t in top_cols else None)
-            if sub is None or getattr(sub, "empty", True):
-                continue
-            day_rows = []
-            for idx, row in sub.iterrows():
-                try:
-                    o, h, l, c, v = row["Open"], row["High"], row["Low"], row["Close"], row["Volume"]
-                except Exception:
-                    continue
-                if any(x != x or x is None for x in (o, h, l, c)):
-                    continue
-                d_str = idx.astimezone(TAIPEI_TZ).strftime("%Y-%m-%d") if getattr(idx, "tzinfo", None) else str(idx)[:10]
-                if d_str != today_str:
-                    continue
-                vol = 0 if (v != v or v is None) else int(round(float(v)))
-                day_rows.append((float(o), float(h), float(l), float(c), vol))
-            if not day_rows:
-                continue
-            new_bar = {
+            tk = yf.Ticker(t)
+            # Trigger lightweight 5d chart fetch so get_history_metadata() is populated
+            hist = tk.history(period="5d", interval="1d", auto_adjust=False, actions=False)
+            meta = tk.get_history_metadata() or {}
+            reg_time = meta.get("regularMarketTime")
+            reg_price = meta.get("regularMarketPrice")
+            if not reg_time or reg_price is None or reg_price <= 0:
+                return sym, None
+            d_str = datetime.fromtimestamp(int(reg_time), tz=TAIPEI_TZ).strftime("%Y-%m-%d")
+            if d_str != today_str:
+                return sym, None
+
+            day_high = meta.get("regularMarketDayHigh") or reg_price
+            day_low = meta.get("regularMarketDayLow") or reg_price
+            day_vol = meta.get("regularMarketVolume") or 0
+            day_open = None
+            if hist is not None and not getattr(hist, "empty", True):
+                last_bars = _df_to_bars(hist)
+                if last_bars and last_bars[-1]["date"] == today_str:
+                    day_open = last_bars[-1]["o"]
+                    day_high = max(day_high, last_bars[-1]["h"])
+                    day_low = min(day_low, last_bars[-1]["l"])
+                    day_vol = max(day_vol, last_bars[-1]["v"])
+            o = float(day_open) if day_open else float(reg_price)
+            h = max(float(day_high), o, float(reg_price))
+            l = min(float(day_low), o, float(reg_price))
+            return sym, {
                 "date": today_str,
-                "o": js_round(day_rows[0][0], 4),
-                "h": js_round(max(r[1] for r in day_rows), 4),
-                "l": js_round(min(r[2] for r in day_rows), 4),
-                "c": js_round(day_rows[-1][3], 4),
-                "v": sum(r[4] for r in day_rows),
+                "o": js_round(o, 4),
+                "h": js_round(h, 4),
+                "l": js_round(l, 4),
+                "c": js_round(float(reg_price), 4),
+                "v": int(round(float(day_vol))),
             }
+        except Exception:
+            return sym, None
+
+    patched = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        for sym, new_bar in pool.map(_fetch_one, need):
+            if not new_bar:
+                continue
             bars = fetched[sym]
             if bars and bars[-1]["date"] == today_str:
                 bars[-1] = new_bar
