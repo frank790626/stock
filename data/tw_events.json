@@ -1,9 +1,9 @@
 {
   "market": "TW",
-  "dataDate": "2026-12-18",
-  "updatedAtTaipei": "2026-12-20 09:19",
-  "marketLabel": "台股收盤",
-  "slotLabel": "台股收盤",
+  "dataDate": "2026-12-21",
+  "updatedAtTaipei": "2026-12-21 09:03",
+  "marketLabel": "盤中現價",
+  "slotLabel": "開盤後5分",
   "hasEvents": true,
   "missing": [],
   "important": [
@@ -319,18 +319,6 @@
       "lineValue": 600.0,
       "distPct": 5.5,
       "volRatio": 1.36,
-      "dataDate": "2026-12-18"
-    },
-    {
-      "symbol": "8046",
-      "name": "南電",
-      "category": "產業趨勢",
-      "event": "confirmBreakout",
-      "close": 505.0,
-      "changePct": -6.31,
-      "lineValue": 504.0,
-      "distPct": 0.2,
-      "volRatio": 0.32,
       "dataDate": "2026-12-18"
     },
     {
@@ -1008,6 +996,18 @@
       "dataDate": "2026-12-18"
     },
     {
+      "symbol": "8046",
+      "name": "南電",
+      "category": "產業趨勢",
+      "event": "nearDown",
+      "close": 502.0,
+      "changePct": -0.59,
+      "lineValue": 502.0,
+      "distPct": 0.0,
+      "volRatio": 0.02,
+      "dataDate": "2026-12-21"
+    },
+    {
       "symbol": "6739",
       "name": "竹陞科技",
       "category": "產業趨勢",
@@ -1054,6 +1054,18 @@
       "distPct": 1.31,
       "volRatio": 0.76,
       "dataDate": "2026-12-18"
+    },
+    {
+      "symbol": "3167",
+      "name": "大量",
+      "category": "ABF BT",
+      "event": "nearUp",
+      "close": 545.0,
+      "changePct": 1.49,
+      "lineValue": 545.0,
+      "distPct": 0.0,
+      "volRatio": 0.05,
+      "dataDate": "2026-12-21"
     },
     {
       "symbol": "3661",
