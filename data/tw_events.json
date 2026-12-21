@@ -1,9 +1,9 @@
 {
   "market": "TW",
   "dataDate": "2026-12-21",
-  "updatedAtTaipei": "2026-12-21 15:07",
-  "marketLabel": "盤中現價",
-  "slotLabel": "開盤後5分",
+  "updatedAtTaipei": "2026-12-21 15:23",
+  "marketLabel": "台股收盤",
+  "slotLabel": "台股收盤",
   "hasEvents": true,
   "missing": [],
   "important": [
