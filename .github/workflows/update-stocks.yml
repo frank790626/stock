@@ -123,10 +123,9 @@ jobs:
       - name: Prepare static site files
         run: |
           mkdir -p _site/config _site/data
-          cp index.html tw.html _site/
-          cp config/stocks.json config/tw_stocks.json _site/config/
+          cp index.html _site/
+          cp config/stocks.json _site/config/
           cp data/snapshot.json _site/data/
-          [ -f data/tw_snapshot.json ] && cp data/tw_snapshot.json _site/data/ || true
           touch _site/.nojekyll
 
       - name: Setup Pages
