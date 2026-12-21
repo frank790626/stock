@@ -334,6 +334,10 @@
         query: "",
         sort: null, // { key, dir }
         details: {}, // symbol -> computed detail
+        baseBars: null, // symbol -> [{ date, o, h, l, c, v }] from snapshot
+        baseReportedMissing: [],
+        baseMeta: null,
+        snapshotLoadedAt: 0,
         missing: [],
         loading: true,
         error: null,
@@ -566,6 +570,180 @@
           (m.updatedAtTaipei ? "，最後更新：" + m.updatedAtTaipei + "（台北時間）" : "") +
           "。本頁為判讀示意，非投資建議。";
       }
+      function pad2(n) { return n < 10 ? "0" + n : String(n); }
+      function formatTaipeiFromUnix(sec) {
+        var d = new Date((sec + 8 * 3600) * 1000);
+        var y = d.getUTCFullYear();
+        var m = pad2(d.getUTCMonth() + 1);
+        var day = pad2(d.getUTCDate());
+        var hh = pad2(d.getUTCHours());
+        var mm = pad2(d.getUTCMinutes());
+        var ss = pad2(d.getUTCSeconds());
+        return {
+          date: y + "-" + m + "-" + day,
+          time: y + "-" + m + "-" + day + " " + hh + ":" + mm + ":" + ss,
+        };
+      }
+      function posNum(v) {
+        var n = Number(v);
+        return isFinite(n) && n > 0 ? n : null;
+      }
+      function fetchCnyesLiveQuotes(stocks) {
+        if (!stocks || !stocks.length || typeof fetch === "undefined") {
+          return Promise.resolve(null);
+        }
+        var syms = stocks.map(function (s) { return s.symbol; });
+        var chunks = [];
+        for (var i = 0; i < syms.length; i += 50) {
+          chunks.push(syms.slice(i, i + 50));
+        }
+        var bust = Date.now();
+        return Promise.all(chunks.map(function (chunk) {
+          var q = chunk.map(function (c) { return "TWS:" + c + ":STOCK"; }).join(",");
+          var url = "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/" + q + "?_t=" + bust;
+          return fetch(url, { cache: "no-store" }).then(function (res) {
+            if (!res.ok) return [];
+            return res.json().then(function (json) {
+              return (json && Array.isArray(json.data)) ? json.data : [];
+            });
+          }).catch(function () { return []; });
+        })).then(function (parts) {
+          var map = {};
+          var count = 0;
+          var maxTs = 0;
+          var anyTrading = false;
+          for (var p = 0; p < parts.length; p++) {
+            var rows = parts[p];
+            for (var j = 0; j < rows.length; j++) {
+              var row = rows[j];
+              if (!row || !row["200010"] || !row["200007"]) continue;
+              var sym = String(row["200010"]).trim();
+              var ts = Number(row["200007"]);
+              if (!isFinite(ts) || ts <= 0) continue;
+              var c = posNum(row["6"]);
+              var o = posNum(row["19"]);
+              var h = posNum(row["12"]);
+              var l = posNum(row["13"]);
+              var volLots = posNum(row["200013"]);
+              if (c == null) continue;
+              if (o == null && volLots == null) continue;
+              var tpe = formatTaipeiFromUnix(ts);
+              o = o || c;
+              h = Math.max(h || c, o, c);
+              l = Math.min(l || c, o, c);
+              var volShares = volLots != null ? Math.round(volLots * 1000) : 0;
+              var trading = Number(row["800002"]) === 1;
+              if (trading) anyTrading = true;
+              if (ts > maxTs) maxTs = ts;
+              map[sym] = {
+                date: tpe.date,
+                time: tpe.time,
+                o: round(o, 4),
+                h: round(h, 4),
+                l: round(l, 4),
+                c: round(c, 4),
+                v: volShares,
+                trading: trading,
+              };
+              count++;
+            }
+          }
+          if (!count) return null;
+          var latestTpe = maxTs ? formatTaipeiFromUnix(maxTs) : null;
+          return {
+            quotes: map,
+            count: count,
+            anyTrading: anyTrading,
+            latestDate: latestTpe ? latestTpe.date : "",
+            latestTime: latestTpe ? latestTpe.time : "",
+          };
+        }).catch(function () { return null; });
+      }
+      function rebuildFromBaseAndLive(liveResult) {
+        var baseBars = state.baseBars || {};
+        var baseMeta = state.baseMeta || {};
+        var details = {};
+        var allMissing = (state.baseReportedMissing || []).slice();
+        var liveQuotes = liveResult && liveResult.quotes ? liveResult.quotes : null;
+        var appliedCount = 0;
+
+        STOCKS.forEach(function (t) {
+          var orig = baseBars[t.symbol];
+          if (orig && orig.length >= 6) {
+            var bars = orig.slice();
+            if (liveQuotes && liveQuotes[t.symbol]) {
+              var q = liveQuotes[t.symbol];
+              var last = bars[bars.length - 1];
+              if (last && q.date >= last.date) {
+                var newBar = {
+                  date: q.date,
+                  o: q.o,
+                  h: q.h,
+                  l: q.l,
+                  c: q.c,
+                  v: q.v,
+                };
+                if (q.date === last.date) {
+                  if (newBar.v === 0 && last.v > 0) newBar.v = last.v;
+                  bars[bars.length - 1] = newBar;
+                } else {
+                  bars.push(newBar);
+                }
+                appliedCount++;
+              }
+            }
+            if (bars.length >= 6) {
+              details[t.symbol] = computeDetail(t.symbol, t.name, t.primaryTab || "", bars);
+              return;
+            }
+          }
+          if (allMissing.indexOf(t.symbol) < 0) allMissing.push(t.symbol);
+        });
+
+        var nextMeta = {
+          asOf: baseMeta.asOf || "",
+          updatedAtTaipei: baseMeta.updatedAtTaipei || "",
+          marketMode: baseMeta.marketMode || "close",
+          marketLabel: baseMeta.marketLabel || "台股收盤",
+          slotLabel: baseMeta.slotLabel || "",
+          source: baseMeta.source || "Yahoo Finance",
+        };
+        if (liveResult && appliedCount > 0) {
+          nextMeta.asOf = liveResult.latestDate || nextMeta.asOf;
+          nextMeta.updatedAtTaipei = liveResult.latestTime || nextMeta.updatedAtTaipei;
+          nextMeta.marketMode = liveResult.anyTrading ? "intraday" : "close";
+          nextMeta.marketLabel = liveResult.anyTrading ? "盤中即時" : "台股收盤";
+          nextMeta.slotLabel = "即時報價";
+          nextMeta.source = "Yahoo 日K + 鉅亨網即時";
+        }
+
+        state.snapshotMeta = nextMeta;
+        state.details = details;
+        state.missing = allMissing;
+        state.fetchedAt = new Date();
+        return appliedCount;
+      }
+      function refreshQuotes() {
+        var freshSnap = state.baseBars && STOCKS.length &&
+          state.snapshotLoadedAt && (Date.now() - state.snapshotLoadedAt < 5 * 60 * 1000);
+        if (!freshSnap) return loadAll();
+        state.loading = true;
+        state.error = null;
+        render();
+        return fetchCnyesLiveQuotes(STOCKS).then(function (liveResult) {
+          if (liveResult && liveResult.count > 0) {
+            rebuildFromBaseAndLive(liveResult);
+            state.loading = false;
+            updateFooter();
+            render();
+            if (state.selected) renderDetail();
+            return;
+          }
+          return loadAll();
+        }).catch(function () {
+          return loadAll();
+        });
+      }
       function loadAll() {
         state.loading = true;
         state.error = null;
@@ -590,7 +768,7 @@
           state.totalCount = STOCKS.length;
           rebuildIndex();
 
-          state.snapshotMeta = {
+          state.baseMeta = {
             asOf: snap.asOf || "",
             updatedAtTaipei: snap.updatedAtTaipei || "",
             marketMode: snap.marketMode || "close",
@@ -598,33 +776,28 @@
             slotLabel: snap.slotLabel || "",
             source: snap.source || "Yahoo Finance",
           };
+          state.baseReportedMissing = Array.isArray(snap.missing) ? snap.missing.slice() : [];
 
           var barsMap = snap.bars || {};
-          var reportedMissing = Array.isArray(snap.missing) ? snap.missing.slice() : [];
-          var details = {};
-          var allMissing = reportedMissing.slice();
-
+          var parsedBars = {};
           STOCKS.forEach(function (t) {
             var rows = barsMap[t.symbol];
             if (rows && rows.length >= 6) {
-              var bars = dedupeBars(rows.map(function (a) {
+              parsedBars[t.symbol] = dedupeBars(rows.map(function (a) {
                 return { date: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] };
               }));
-              if (bars.length >= 6) {
-                details[t.symbol] = computeDetail(t.symbol, t.name, t.primaryTab || "", bars);
-                return;
-              }
             }
-            if (allMissing.indexOf(t.symbol) < 0) allMissing.push(t.symbol);
           });
+          state.baseBars = parsedBars;
+          state.snapshotLoadedAt = Date.now();
 
-          state.details = details;
-          state.missing = allMissing;
-          state.fetchedAt = new Date();
-          state.loading = false;
-          updateFooter();
-          render();
-          if (state.selected) renderDetail();
+          return fetchCnyesLiveQuotes(STOCKS).then(function (liveResult) {
+            rebuildFromBaseAndLive(liveResult);
+            state.loading = false;
+            updateFooter();
+            render();
+            if (state.selected) renderDetail();
+          });
         }).catch(function (err) {
           state.loading = false;
           state.error = (location.protocol === "file:")
@@ -989,7 +1162,7 @@
 
         var html = "";
         html += '<div class="head"><div><h1>' + esc(titleText) +
-          (isIntraday ? '<span class="mode-pill">盤中現價</span>' : "") + "</h1>" +
+          (isIntraday ? '<span class="mode-pill">' + esc(meta.marketLabel || "盤中現價") + "</span>" : "") + "</h1>" +
           '<div class="sub">' + (dataDate
             ? "資料日期 " + esc(dataDate) + "（" + esc(meta.marketLabel || "台股收盤") + "）・來源 " + esc(meta.source || "Yahoo Finance")
             : "來源 Yahoo Finance") + "</div>" +
@@ -998,9 +1171,9 @@
           '<button type="button" class="btn btn-primary" id="liveFetchBtn"' +
           (liveBusy ? " disabled" : "") + ">" +
           (liveBusy ? "抓取最新中…" : "立即抓最新資料") + "</button>" +
-          '<button type="button" class="btn" id="refreshBtn"' +
+          '<button type="button" class="btn" id="refreshBtn" title="即時更新最新台股報價並重算趨勢線"' +
           (state.loading ? " disabled" : "") + ">" +
-          (state.loading ? "讀取中…" : "重新讀取") + "</button>" +
+          (state.loading ? "更新中…" : "重新讀取") + "</button>" +
           '<button type="button" class="btn btn-icon" id="tokenSettingsBtn" title="設定立即抓取 GitHub Token" aria-label="設定立即抓取 GitHub Token">⚙' +
           (hasToken ? '<span class="token-dot" aria-hidden="true"></span>' : "") + "</button>" +
           "</div></div>";
@@ -1314,7 +1487,7 @@
         var tokenSettingsBtn = document.getElementById("tokenSettingsBtn");
         if (tokenSettingsBtn) tokenSettingsBtn.addEventListener("click", function () { openTokenModal(""); });
         var refreshBtn = document.getElementById("refreshBtn");
-        if (refreshBtn) refreshBtn.addEventListener("click", function () { loadAll(); });
+        if (refreshBtn) refreshBtn.addEventListener("click", function () { refreshQuotes(); });
         var retryBtn = document.getElementById("retryBtn");
         if (retryBtn) retryBtn.addEventListener("click", function () { loadAll(); });
         var input = document.getElementById("searchInput");

@@ -181,15 +181,112 @@ def _download_chunk(yf: Any, tickers: list[str]) -> dict[str, list[dict[str, Any
     return out
 
 
+def fetch_cnyes_overlay(
+    fetched: dict[str, list[dict[str, Any]]],
+    today_str: str,
+) -> tuple[int, set[str]]:
+    """Overlay Anue (鉅亨網) real-time Taiwan quotes onto today's bar.
+
+    Works reliably from overseas cloud IPs (e.g. GitHub Actions) where TWSE MIS
+    frequently times out, and covers both TSE (.TW) and TPEx (.TWO) stocks.
+    """
+    codes = list(fetched.keys())
+    if not codes:
+        return 0, set()
+
+    def _pos_num(val: Any) -> float | None:
+        if val is None or val == "":
+            return None
+        try:
+            v = float(val)
+            return v if v > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, */*; q=0.01",
+    }
+
+    patched_syms: set[str] = set()
+    chunk_size = 50
+    for start in range(0, len(codes), chunk_size):
+        chunk = codes[start : start + chunk_size]
+        query = ",".join(f"TWS:{c}:STOCK" for c in chunk)
+        url = f"https://ws.api.cnyes.com/ws/api/v1/quote/quotes/{urllib.parse.quote(query, safe=':,')}?_t={int(time.time())}"
+        req = urllib.request.Request(url, headers=headers)
+        payload = None
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            print(f"[INFO] Cnyes chunk {start} skipped: {exc}", file=sys.stderr)
+        if not payload:
+            continue
+
+        for row in payload.get("data") or []:
+            if not isinstance(row, dict):
+                continue
+            sym = str(row.get("200010") or "").strip()
+            if not sym or sym not in fetched:
+                continue
+            ts = row.get("200007")
+            if not ts:
+                continue
+            try:
+                d_str = datetime.fromtimestamp(int(ts), tz=TAIPEI_TZ).strftime("%Y-%m-%d")
+            except (TypeError, ValueError, OSError):
+                continue
+            if d_str != today_str:
+                continue
+
+            price = _pos_num(row.get("6"))
+            o = _pos_num(row.get("19"))
+            h = _pos_num(row.get("12"))
+            l = _pos_num(row.get("13"))
+            vol_lots = _pos_num(row.get("200013"))
+            if price is None:
+                continue
+            # Require at least open price or volume > 0 so pre-open noise doesn't overwrite
+            if o is None and vol_lots is None:
+                continue
+
+            o = o or price
+            h = max(h or price, o, price)
+            l = min(l or price, o, price)
+            vol_shares = int(round(vol_lots * 1000)) if vol_lots is not None else 0
+
+            bars = fetched[sym]
+            new_bar = {
+                "date": d_str,
+                "o": js_round(o, 4),
+                "h": js_round(h, 4),
+                "l": js_round(l, 4),
+                "c": js_round(price, 4),
+                "v": vol_shares,
+            }
+            if bars and bars[-1]["date"] == d_str:
+                if vol_shares == 0 and bars[-1]["v"] > 0:
+                    new_bar["v"] = bars[-1]["v"]
+                bars[-1] = new_bar
+            else:
+                bars.append(new_bar)
+            patched_syms.add(sym)
+
+    return len(patched_syms), patched_syms
+
+
 def fetch_twse_mis_overlay(
     fetched: dict[str, list[dict[str, Any]]],
     suffixes: dict[str, str],
     today_str: str,
+    skip_syms: set[str] | None = None,
 ) -> int:
     """Overlay official TWSE/TPEx MIS intraday real-time quotes onto today's bar."""
     import http.cookiejar
 
-    codes = [sym for sym in fetched.keys() if sym in suffixes]
+    skip_syms = skip_syms or set()
+    codes = [sym for sym in fetched.keys() if sym in suffixes and sym not in skip_syms]
     if not codes:
         return 0
 
@@ -458,16 +555,21 @@ def fetch_all_tw_bars(config: dict[str, Any], slot: str) -> dict[str, Any]:
     extra_holidays = set(config.get("twHolidays") or [])
     market_mode, market_label = detect_tw_market_mode(slot, now_utc, extra_holidays)
 
+    cnyes_patched = 0
     mis_patched = 0
     yf_intraday_patched = 0
     today_tpe = now_tpe.strftime("%Y-%m-%d")
     if is_tw_trading_day(now_tpe.date(), extra_holidays) and now_tpe.hour >= 9:
-        mis_patched = fetch_twse_mis_overlay(fetched, resolved_suffixes, today_tpe)
-        if mis_patched > 0:
-            print(f"TWSE/TPEx MIS intraday overlay applied to {mis_patched} symbols.")
+        cnyes_patched, cnyes_syms = fetch_cnyes_overlay(fetched, today_tpe)
+        if cnyes_patched > 0:
+            print(f"Cnyes real-time intraday overlay applied to {cnyes_patched} symbols.")
+        if len(cnyes_syms) < len(fetched):
+            mis_patched = fetch_twse_mis_overlay(fetched, resolved_suffixes, today_tpe, skip_syms=cnyes_syms)
+            if mis_patched > 0:
+                print(f"TWSE/TPEx MIS intraday overlay applied to {mis_patched} symbols.")
         yf_intraday_patched = fetch_yfinance_intraday_overlay(yf, fetched, resolved_suffixes, today_tpe)
         if yf_intraday_patched > 0:
-            print(f"yfinance 5m intraday fallback applied to {yf_intraday_patched} symbols.")
+            print(f"yfinance intraday fallback applied to {yf_intraday_patched} symbols.")
 
     total = len(stocks)
     live_count = len(fetched)
@@ -493,6 +595,12 @@ def fetch_all_tw_bars(config: dict[str, Any], slot: str) -> dict[str, Any]:
         if rows and rows[-1][0] > latest_data_date:
             latest_data_date = rows[-1][0]
 
+    source_parts = ["Yahoo Finance"]
+    if cnyes_patched > 0:
+        source_parts.append("鉅亨網即時")
+    if mis_patched > 0:
+        source_parts.append("TWSE MIS")
+
     snapshot = {
         "market": "TW",
         "asOf": now_tpe.strftime("%Y-%m-%d"),
@@ -503,9 +611,10 @@ def fetch_all_tw_bars(config: dict[str, Any], slot: str) -> dict[str, Any]:
         "slotLabel": SLOT_LABELS.get(slot, slot),
         "marketMode": market_mode,
         "marketLabel": market_label,
-        "source": "Yahoo Finance + TWSE MIS" if mis_patched > 0 else "Yahoo Finance",
+        "source": " + ".join(source_parts),
         "liveCount": live_count,
         "totalCount": total,
+        "cnyesOverlayCount": cnyes_patched,
         "misOverlayCount": mis_patched,
         "missing": missing,
         "suffixes": merged_suffixes,
