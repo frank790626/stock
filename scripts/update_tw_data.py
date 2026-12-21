@@ -186,13 +186,54 @@ def fetch_twse_mis_overlay(
     suffixes: dict[str, str],
     today_str: str,
 ) -> int:
-    """Overlay official TWSE/TPEx MIS intraday real-time quotes onto today's bar when available."""
+    """Overlay official TWSE/TPEx MIS intraday real-time quotes onto today's bar."""
+    import http.cookiejar
+
     codes = [sym for sym in fetched.keys() if sym in suffixes]
     if not codes:
         return 0
+
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    base_headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
+        "Referer": "https://mis.twse.com.tw/stock/index.jsp",
+    }
+
+    # Acquire TWSE MIS session cookie first (prevents throttling/empty responses)
+    try:
+        init_req = urllib.request.Request("https://mis.twse.com.tw/stock/index.jsp", headers=base_headers)
+        with opener.open(init_req, timeout=12):
+            pass
+        time.sleep(1.0)
+    except Exception as exc:
+        print(f"[INFO] TWSE MIS cookie init skipped: {exc}", file=sys.stderr)
+
+    def _num(val: Any) -> float | None:
+        if val is None or val in ("", "-", "--"):
+            return None
+        try:
+            v = float(str(val).replace(",", ""))
+            return v if v > 0 else None
+        except ValueError:
+            return None
+
+    def _first_book_price(val: Any) -> float | None:
+        if not val or val in ("-", "--"):
+            return None
+        for part in str(val).split("_"):
+            v = _num(part)
+            if v is not None:
+                return v
+        return None
+
     patched = 0
-    chunk_size = 40
+    chunk_size = 50
     for start in range(0, len(codes), chunk_size):
+        if start > 0:
+            time.sleep(3.5)
         chunk = codes[start : start + chunk_size]
         ex_list = [
             f"{'tse' if suffixes[c] == '.TW' else 'otc'}_{c}.tw"
@@ -202,18 +243,18 @@ def fetch_twse_mis_overlay(
             "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&ex_ch="
             + urllib.parse.quote("|".join(ex_list), safe="|")
         )
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Referer": "https://mis.twse.com.tw/stock/index.jsp",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
-            print(f"[INFO] TWSE MIS overlay skipped for chunk {start}: {exc}", file=sys.stderr)
+        req = urllib.request.Request(url, headers=base_headers)
+        payload = None
+        for attempt in range(2):
+            try:
+                with opener.open(req, timeout=15) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as exc:
+                print(f"[INFO] TWSE MIS chunk {start} attempt {attempt+1} failed: {exc}", file=sys.stderr)
+                if attempt == 0:
+                    time.sleep(3.5)
+        if not payload:
             continue
 
         for row in payload.get("msgArray") or []:
@@ -228,30 +269,29 @@ def fetch_twse_mis_overlay(
             if d_str != today_str:
                 continue
 
-            def _num(val: Any) -> float | None:
-                if val is None or val in ("", "-", "--"):
-                    return None
-                try:
-                    return float(str(val).replace(",", ""))
-                except ValueError:
-                    return None
-
-            price = _num(row.get("z"))
-            if price is None or price <= 0:
-                continue
-            o = _num(row.get("o")) or price
-            h = _num(row.get("h")) or max(o, price)
-            l = _num(row.get("l")) or min(o, price)
-            # TWSE MIS volume 'v' is in lots (張 = 1000 shares); Yahoo volume is in shares.
+            o = _num(row.get("o"))
+            h = _num(row.get("h"))
+            l = _num(row.get("l"))
             vol_lots = _num(row.get("v"))
+            # 'z' is last matched trade; if '-' between ticks, fall back to best bid/ask or open
+            # only when trading has started today (open or volume present).
+            price = _num(row.get("z"))
+            if price is None and (o is not None or (vol_lots is not None and vol_lots > 0)):
+                price = _first_book_price(row.get("b")) or _first_book_price(row.get("a")) or o
+            if price is None:
+                continue
+
+            o = o or price
+            h = max(h or price, o, price)
+            l = min(l or price, o, price)
             vol_shares = int(round(vol_lots * 1000)) if vol_lots is not None else 0
 
             bars = fetched[sym]
             new_bar = {
                 "date": d_str,
                 "o": js_round(o, 4),
-                "h": js_round(max(h, price), 4),
-                "l": js_round(min(l, price), 4),
+                "h": js_round(h, 4),
+                "l": js_round(l, 4),
                 "c": js_round(price, 4),
                 "v": vol_shares,
             }
@@ -262,7 +302,80 @@ def fetch_twse_mis_overlay(
             else:
                 bars.append(new_bar)
             patched += 1
-        time.sleep(0.3)
+    return patched
+
+
+def fetch_yfinance_intraday_overlay(
+    yf: Any,
+    fetched: dict[str, list[dict[str, Any]]],
+    suffixes: dict[str, str],
+    today_str: str,
+) -> int:
+    """Fallback: aggregate today's 5m Yahoo bars for symbols not yet updated to today_str."""
+    need = [
+        sym for sym, bars in fetched.items()
+        if sym in suffixes and (not bars or bars[-1]["date"] < today_str)
+    ]
+    if not need:
+        return 0
+    patched = 0
+    chunk_size = 30
+    for start in range(0, len(need), chunk_size):
+        if start > 0:
+            time.sleep(0.8)
+        chunk_syms = need[start : start + chunk_size]
+        tickers = [f"{s}{suffixes[s]}" for s in chunk_syms]
+        try:
+            data = yf.download(
+                tickers=tickers,
+                period="1d",
+                interval="5m",
+                group_by="ticker",
+                auto_adjust=False,
+                actions=False,
+                progress=False,
+                threads=4,
+                timeout=20,
+            )
+        except Exception as exc:
+            print(f"[INFO] yfinance 5m fallback chunk {start} failed: {exc}", file=sys.stderr)
+            continue
+        if data is None or getattr(data, "empty", True):
+            continue
+        top_cols = set(data.columns.get_level_values(0)) if hasattr(data.columns, "get_level_values") else set()
+        for sym, t in zip(chunk_syms, tickers):
+            sub = data if len(tickers) == 1 else (data[t] if t in top_cols else None)
+            if sub is None or getattr(sub, "empty", True):
+                continue
+            day_rows = []
+            for idx, row in sub.iterrows():
+                try:
+                    o, h, l, c, v = row["Open"], row["High"], row["Low"], row["Close"], row["Volume"]
+                except Exception:
+                    continue
+                if any(x != x or x is None for x in (o, h, l, c)):
+                    continue
+                d_str = idx.astimezone(TAIPEI_TZ).strftime("%Y-%m-%d") if getattr(idx, "tzinfo", None) else str(idx)[:10]
+                if d_str != today_str:
+                    continue
+                vol = 0 if (v != v or v is None) else int(round(float(v)))
+                day_rows.append((float(o), float(h), float(l), float(c), vol))
+            if not day_rows:
+                continue
+            new_bar = {
+                "date": today_str,
+                "o": js_round(day_rows[0][0], 4),
+                "h": js_round(max(r[1] for r in day_rows), 4),
+                "l": js_round(min(r[2] for r in day_rows), 4),
+                "c": js_round(day_rows[-1][3], 4),
+                "v": sum(r[4] for r in day_rows),
+            }
+            bars = fetched[sym]
+            if bars and bars[-1]["date"] == today_str:
+                bars[-1] = new_bar
+            else:
+                bars.append(new_bar)
+            patched += 1
     return patched
 
 
@@ -362,10 +475,15 @@ def fetch_all_tw_bars(config: dict[str, Any], slot: str) -> dict[str, Any]:
     market_mode, market_label = detect_tw_market_mode(slot, now_utc, extra_holidays)
 
     mis_patched = 0
-    if market_mode == "intraday":
-        mis_patched = fetch_twse_mis_overlay(fetched, resolved_suffixes, now_tpe.strftime("%Y-%m-%d"))
+    yf_intraday_patched = 0
+    today_tpe = now_tpe.strftime("%Y-%m-%d")
+    if is_tw_trading_day(now_tpe.date(), extra_holidays) and now_tpe.hour >= 9:
+        mis_patched = fetch_twse_mis_overlay(fetched, resolved_suffixes, today_tpe)
         if mis_patched > 0:
             print(f"TWSE/TPEx MIS intraday overlay applied to {mis_patched} symbols.")
+        yf_intraday_patched = fetch_yfinance_intraday_overlay(yf, fetched, resolved_suffixes, today_tpe)
+        if yf_intraday_patched > 0:
+            print(f"yfinance 5m intraday fallback applied to {yf_intraday_patched} symbols.")
 
     total = len(stocks)
     live_count = len(fetched)
