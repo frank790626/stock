@@ -199,17 +199,8 @@ def fetch_twse_mis_overlay(
         "User-Agent": USER_AGENT,
         "Accept": "application/json, text/javascript, */*; q=0.01",
         "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
-        "Referer": "https://mis.twse.com.tw/stock/index.jsp",
+        "Referer": "https://mis.twse.com.tw/stock/fibest.jsp",
     }
-
-    # Acquire TWSE MIS session cookie first (prevents throttling/empty responses)
-    try:
-        init_req = urllib.request.Request("https://mis.twse.com.tw/stock/index.jsp", headers=base_headers)
-        with opener.open(init_req, timeout=12):
-            pass
-        time.sleep(1.0)
-    except Exception as exc:
-        print(f"[INFO] TWSE MIS cookie init skipped: {exc}", file=sys.stderr)
 
     def _num(val: Any) -> float | None:
         if val is None or val in ("", "-", "--"):
@@ -230,10 +221,11 @@ def fetch_twse_mis_overlay(
         return None
 
     patched = 0
-    chunk_size = 50
+    # TWSE MIS enforces ~5s cooldown between requests; 75 tickers/chunk = only 2 requests for 146 stocks.
+    chunk_size = 75
     for start in range(0, len(codes), chunk_size):
         if start > 0:
-            time.sleep(3.5)
+            time.sleep(6.0)
         chunk = codes[start : start + chunk_size]
         ex_list = [
             f"{'tse' if suffixes[c] == '.TW' else 'otc'}_{c}.tw"
@@ -245,15 +237,15 @@ def fetch_twse_mis_overlay(
         )
         req = urllib.request.Request(url, headers=base_headers)
         payload = None
-        for attempt in range(2):
+        for attempt in range(3):
             try:
-                with opener.open(req, timeout=15) as resp:
+                with opener.open(req, timeout=20) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 break
             except Exception as exc:
                 print(f"[INFO] TWSE MIS chunk {start} attempt {attempt+1} failed: {exc}", file=sys.stderr)
-                if attempt == 0:
-                    time.sleep(3.5)
+                if attempt < 2:
+                    time.sleep(7.5 * (attempt + 1))
         if not payload:
             continue
 
