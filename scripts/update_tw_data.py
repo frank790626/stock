@@ -237,15 +237,11 @@ def fetch_twse_mis_overlay(
         )
         req = urllib.request.Request(url, headers=base_headers)
         payload = None
-        for attempt in range(2):
-            try:
-                with opener.open(req, timeout=10) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
-                break
-            except Exception as exc:
-                print(f"[INFO] TWSE MIS chunk {start} attempt {attempt+1} failed: {exc}", file=sys.stderr)
-                if attempt == 0:
-                    time.sleep(5.0)
+        try:
+            with opener.open(req, timeout=8) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            print(f"[INFO] TWSE MIS chunk {start} skipped: {exc}", file=sys.stderr)
         if not payload:
             continue
 
